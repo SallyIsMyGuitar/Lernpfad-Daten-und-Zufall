@@ -40,6 +40,7 @@ async function durchlauf(page,v,richtig){
       assert.ok(ok,'Auswahlknopf gefunden');}
     else if(t.kind==='set'){const want=richtig?t.answer:t.universe.filter(u=>!t.answer.includes(u));
       for(const u of want)await page.locator('#app button.chip',{hasText:new RegExp('^'+u+'$')}).click();
+      if(!want.length)await page.locator('#app button.chip-leer').click();
       await page.click('text=Antwort abgeben');}
     else{const val=richtig?String(t.answer):(t.kind==='prob'?(t.answer>.5?'0,01':'0,99'):String(t.answer+7));
       await page.fill('#app input.num',val);await page.click('text=Antwort abgeben');}

@@ -22,7 +22,9 @@ Die Seite besteht aus **einer einzigen Datei** (`index.html`) ohne Abhängigkeit
   - **Dezimalzahl:** mindestens zwei Nachkommastellen, **Prozent:** mindestens ganze Prozent. Richtig ist der korrekt gerundete Wert (`0,17`, `17 %`, `16,7 %`, `0,1667`). Abgeschnittene Werte (`0,16`, `0,166`) zählen nicht. Genaue Werte mit weniger Stellen (`0,5`) sind richtig.
   - **0 und 1** (bzw. 0 % und 100 %) zählen nur beim unmöglichen bzw. sicheren Ereignis. Bei P = 1/200 ist `0` also falsch.
   - Werte unter 0 oder über 1 bzw. 100 % werden nicht gewertet, sondern mit einem Hinweis zurückgegeben. Das gilt auch für eine Zahl über 1 ohne Prozentzeichen (z. B. `50`).
-- Ereignisse und Ergebnisräume werden als Menge eingegeben, indem man die Ergebnisse antippt. Das unmögliche Ereignis entsteht, wenn man keins antippt.
+- Anzahlen (z. B. „Wie oft …?“, „Wie viele Ergebnisse …?“) müssen ganze, nicht negative Zahlen sein. Kommazahlen oder negative Werte werden ohne Versuchskosten mit einem Hinweis zurückgegeben. `1.000` wird als Tausend gelesen.
+- Ereignisse und Ergebnisräume werden als Menge eingegeben, indem man die Ergebnisse antippt. Für das unmögliche Ereignis gibt es den Baustein **„{ } leere Menge“**. Wer gar nichts antippt, bekommt einen Hinweis statt einer Wertung.
+- Bei Auswahlaufgaben kann jede Falschoption eine eigene Begründung bekommen. Automatische Tests prüfen, dass in jeder Auswahlaufgabe genau eine Option fachlich richtig ist (gleichwertige Mengen, Brüche und Prozentwerte werden erkannt).
 
 Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen, Drucken oder als PDF sichern.
 
@@ -173,6 +175,7 @@ Die Tests öffnen `index.html` in Chromium (Playwright) und verwenden den eingeb
 
 | Datei | Inhalt |
 |---|---|
+| `tests/bausteine.test.js` | Testfälle 1 und 3: Eingabeprüfung an echten Aufgaben (1/200, 1/6, 0 und 1, ungültige Eingaben ohne Versuch), Anzahlen, leere Menge, genau eine richtige Auswahloption |
 | `tests/mathematik.test.js` | Bewertung von Wahrscheinlichkeiten (Bruch, Dezimalzahl, Prozent, Grenzwerte), alle 22 Aufgabengeneratoren mit je 1000 Varianten, Auswahlaufgaben ohne Dubletten, Mengen, Baumdiagramme, eigene Versuchsreihe |
 | `tests/speicherung.test.js` | Fortschritt mit mehreren Tabs, Synchronisation, Zurücksetzen, Speicherfehler, alte Speicherstände, Eingabesicherheit, Lehrkraftansicht, Kontrollcodes |
 | `tests/exit-ticket.test.js` | Bestehensgrenze, Check-in-Karte, Freischaltung, Wiederholung mit neuen Fragen |
