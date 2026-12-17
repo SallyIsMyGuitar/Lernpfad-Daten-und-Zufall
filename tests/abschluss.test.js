@@ -18,7 +18,7 @@ test('F09: jede Position hat in 500 Varianten denselben Aufgabentyp',async()=>{
     for(let v=10001;v<10500;v++)A7tasks(v).forEach((t,i)=>{if(typ(t)!==ref[i]&&diff.length<10)diff.push(`Pos. ${i+1}, Variante ${v}: ${typ(t)} statt ${ref[i]}`);});
     return {ref,diff};});
   assert.deepEqual(r.diff,[]);
-  assert.equal(r.ref[1].startsWith('prob'),true,'Position 2 ist nie eine Auswahlaufgabe');
+  assert.equal(r.ref[1].startsWith('multi'),true,'Position 2 ist zweiteilig (nie eine Auswahlaufgabe)');
   await ctx.close();
 });
 
@@ -31,7 +31,7 @@ test('F09: gleiche Variantennummer erzeugt gleiche Aufgaben',async()=>{
 
 // Bearbeitet den Abschluss-Check der Variante v; richtig=true beantwortet alles korrekt, sonst alles falsch
 async function durchlauf(page,v,richtig){
-  const tasks=await page.evaluate(v=>A7tasks(v).map(t=>({kind:t.kind,opt:t.kind==='mc'?t.options:null,answer:t.answer,universe:t.universe})),v);
+  const tasks=await page.evaluate(v=>A7tasks(v).map(t=>({kind:t.kind,opt:t.kind==='mc'?t.options:null,answer:t.answer,universe:t.universe,parts:t.parts?t.parts.map(p=>({kind:p.kind,answer:p.answer})):null})),v);
   await page.evaluate(()=>station(7));
   await page.click('text=Abschluss-Check starten');
   for(const t of tasks){
@@ -41,6 +41,9 @@ async function durchlauf(page,v,richtig){
     else if(t.kind==='set'){const want=richtig?t.answer:t.universe.filter(u=>!t.answer.includes(u));
       for(const u of want)await page.locator('#app button.chip',{hasText:new RegExp('^'+u+'$')}).click();
       if(!want.length)await page.locator('#app button.chip-leer').click();
+      await page.click('text=Antwort abgeben');}
+    else if(t.kind==='multi'){const ins=page.locator('#app input.num');
+      for(let i=0;i<t.parts.length;i++){const p=t.parts[i];const val=richtig?(p.kind==='prob'?String(p.answer).replace('.',','):String(p.answer)):(p.kind==='prob'?(i===0?(p.answer>.5?'0,01':'0,99'):'1/1000'):String(p.answer+7));await ins.nth(i).fill(val);}
       await page.click('text=Antwort abgeben');}
     else{const val=richtig?String(t.answer):(t.kind==='prob'?(t.answer>.5?'0,01':'0,99'):String(t.answer+7));
       await page.fill('#app input.num',val);await page.click('text=Antwort abgeben');}

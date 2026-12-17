@@ -13,7 +13,7 @@ Die Seite besteht aus **einer einzigen Datei** (`index.html`) ohne Abhängigkeit
 1. **Entdecken:** Experiment, Simulation oder geführte Fragen, optional mit Erklärvideo (YouTube).
 2. **Regel formulieren:** Lückentext oder Auswahlfragen mit direkter Rückmeldung.
 3. **Merkheft-Eintrag:** gelb markierter Kasten mit Beispiel, der ins Merkheft abgeschrieben wird (Bestätigung per Häkchen).
-4. **Üben:** drei Niveaus (leicht, standard, plus) mit zufällig erzeugten Aufgaben, Tipps und Lösungsweg. Eine Aufgabe zählt nur, wenn sie ohne angezeigten Lösungsweg gelöst wird (Auswahlaufgaben im 1. Versuch, Eingabeaufgaben spätestens im 2. Versuch).
+4. **Üben:** drei Niveaus (leicht, standard, plus) mit zufällig erzeugten Aufgaben, Tipps und Lösungsweg. Eine Aufgabe zählt nur, wenn sie ohne angezeigten Lösungsweg gelöst wird (Auswahlaufgaben im 1. Versuch, Eingabeaufgaben spätestens im 2. Versuch). Tipps kosten nichts. Ein erneutes Antippen des aktiven Niveaus tauscht die Aufgabe nicht aus, ein Niveauwechsel startet eine neue Aufgabe.
 5. **Exit-Ticket:** drei Fragen aus einem Fragen-Pool in zufälliger Reihenfolge, je ein Versuch. Ab 2 von 3 richtig erscheint eine Check-in-Karte mit Datum, geübtem Niveau und Kontrollcode. Danach wird die nächste Station freigeschaltet.
 
 **Eingaben:**
@@ -46,19 +46,21 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 | Nr. | Station | Kompetenz | Art | Punkte |
 |---|---|---|---|---|
 | 1 | 1 | relative Häufigkeit berechnen | Eingabe | 1 |
-| 2 | 1 | relative Häufigkeit eines Ereignisses aus einer Tabelle berechnen | Eingabe | 2 |
+| 2 | 1 | relative Häufigkeit eines Ereignisses aus einer Tabelle berechnen | zweiteilig: a) absolute Häufigkeit, b) relative Häufigkeit | 2 |
 | 3 | 2 | Wahrscheinlichkeit mit einer langen Versuchsreihe schätzen | Eingabe | 1 |
 | 4 | 2 | Gesetz der großen Zahlen deuten | Auswahl | 1 |
 | 5 | 3 | Ergebnisraum angeben | Auswahl | 1 |
 | 6 | 3 | Anzahl der Ergebnisse im Ergebnisraum bestimmen | Eingabe | 1 |
 | 7 | 4 | Ereignis als Menge angeben | Menge | 1 |
-| 8 | 4 | Gegenereignis aus einer Beschreibung als Menge angeben | Menge | 2 |
+| 8 | 4 | Gegenereignis aus einer Beschreibung als Menge angeben | Menge (1 Teilpunkt, wenn genau ein Ergebnis fehlt oder zu viel ist) | 2 |
 | 9 | 5 | Laplace-Wahrscheinlichkeit berechnen (Spielwürfel) | Eingabe | 1 |
-| 10 | 5 | Wahrscheinlichkeit des Gegenereignisses berechnen (Urne) | Eingabe | 2 |
+| 10 | 5 | Wahrscheinlichkeit des Gegenereignisses berechnen (Urne) | zweiteilig: a) P(Farbe), b) P(nicht Farbe) | 2 |
 | 11 | 5 | Chance und Wahrscheinlichkeit unterscheiden | Auswahl | 1 |
-| 12 | 6 | Wahrscheinlichkeit am Glücksrad mit Mittelpunktswinkeln bestimmen | Eingabe | 2 |
+| 12 | 6 | Wahrscheinlichkeit am Glücksrad mit Mittelpunktswinkeln bestimmen | zweiteilig: a) Winkel, b) P | 2 |
 
 - **Vergleichbarkeit:** Jede Position hat eine feste Kompetenz und einen festen Aufgabentyp. Zufällig sind nur Zahlen und Kontexte.
+- **Teilpunkte:** Bei zweiteiligen Aufgaben gibt es je Teil 1 Punkt. Teil b zählt auch, wenn er rechnerisch zu einem falschen Teil a passt (Folgefehler, in der Auswertung ausgewiesen). Beim Gegenereignis als Menge gibt es 1 Punkt, wenn genau ein Ergebnis fehlt oder zu viel ist, aber nicht, wenn E statt Ē angegeben wurde.
+- **Wiederholung:** Für jede Station mit Lücken gibt es in der Auswertung einen Knopf „▶ Station k üben“, der direkt zum Üben springt.
 - **Varianten:** Jeder Durchgang hat eine fünfstellige Variantennummer (über jeder Aufgabe und in der Auswertung). Gleiche Nummer bedeutet gleiche Aufgaben. In der Lehrkraft-Ansicht lässt sich jede Variante mit Lösungen anzeigen. Mit `?variante=12345` an der Adresse bekommt die Klasse beim ersten Versuch genau diese Aufgaben, Wiederholungen bekommen neue.
 - **Auswertung:** Punkte je Station mit den nicht sicheren Kompetenzen, danach jede Aufgabe vollständig: Aufgabenstellung mit Tabelle, Glücksrad oder Urne, eigene Antwort, richtige Antwort, kurze Fehleranalyse (z. B. „Gegenereignis berechnet“, Rundung, fehlende Elemente einer Menge), Lösungsweg und Wiederholungsempfehlung.
 
@@ -119,7 +121,7 @@ Alle Aufgaben, Merkkästen und Texte sind eigene Formulierungen. Es sind keine I
 
 **Über GitHub Pages:** Die Seite wird mit dem Workflow `.github/workflows/pages.yml` veröffentlicht. Dafür muss im Repository unter *Settings → Pages → Build and deployment* die Quelle **„GitHub Actions“** eingestellt sein (nicht „Deploy from a branch“). Bei jedem Push auf `main` laufen zuerst die Tests. Nur wenn sie grün sind, wird `index.html` veröffentlicht. Bei Pull Requests laufen nur die Tests. Die Seite ist danach unter `https://<benutzername>.github.io/Lernpfad-Daten-und-Zufall/` erreichbar.
 
-**Lehrkraft-Ansicht:** Mit `?lehrer=1` an der Adresse (`…/index.html?lehrer=1`) sind alle Stationen freigeschaltet. Nur genau der Wert `1` schaltet frei, `?lehrer=0` oder `?lehrer` nicht. Die Ansicht ist in der Kopfzeile gelb als „Lehrkraft-Ansicht“ gekennzeichnet. Auf der Übersicht steht eine Tabelle mit den gültigen Kontrollcodes je Station und Punktzahl für ein wählbares Datum (für den Abschluss-Check je Punktzahl von 8 bis 16).
+**Lehrkraft-Ansicht:** Mit `?lehrer=1` an der Adresse (`…/index.html?lehrer=1`) sind alle Stationen freigeschaltet. Nur genau der Wert `1` schaltet frei, `?lehrer=0` oder `?lehrer` nicht. Die Ansicht ist in der Kopfzeile gelb als „Lehrkraft-Ansicht“ gekennzeichnet. Sie speichert getrennt vom Lernfortschritt (eigener Speicherschlüssel): Ausprobieren in der Lehrkraft-Ansicht verändert den Fortschritt der Schülerinnen und Schüler auf demselben Gerät nicht. Auf der Übersicht steht eine Tabelle mit den gültigen Kontrollcodes je Station und Punktzahl für ein wählbares Datum (für den Abschluss-Check je Punktzahl von 8 bis 16).
 
 **Kontrollcodes:** Der Code hängt von Station, Punktzahl und Datum ab. Ab dem 1. Januar 2027 fließt auch das Jahr ein, damit sich ein Code nicht im Folgejahr am selben Tag wiederholt. Für Daten vor 2027 gilt die bisherige Berechnung, vorhandene Check-in-Karten bleiben also gültig. Die Codes werden im Browser berechnet. Sie sind eine Plausibilitätsprüfung, kein Manipulationsschutz. Dafür wäre eine Lösung mit Server nötig.
 
@@ -183,11 +185,12 @@ Die Tests öffnen `index.html` in Chromium (Playwright) und verwenden den eingeb
 | `tests/stationen12.test.js` | Testfall 2 (kumulative Reihen mit Lücken), veraltete Auswertung, Häufigkeiten passend zum Gerät, Tim/Mia, erwartete Anzahl, Simulation: Neuladen, Reihenvergleich, Obergrenze, Gerätewechsel |
 | `tests/stationen345.test.js` | Testfall 3 (Rad 1, 1, 2, 3, 3, 3), Ergebnis festlegen, inklusives Oder, Gegenereignis begründen, „1 unter 5“/„1 zu 5“, eindeutige Exit-Ticket-Optionen, Migration des Speicherstands |
 | `tests/station6-zusatz.test.js` | Testfälle 4, 5, 6: Urnen 3/6 und 4/8, Schnurreihe 99 zu 101 und Gleichstand, Schwein 319/117/45/9/10 und 320/117/45/9/9, Winkel erst nach der Schätzung, alle 180 zGen-Kombinationen durch Auszählen, Nullpfade, mit/ohne Zurücklegen |
+| `tests/ueben-abschluss.test.js` | Testfälle 7–10: Zählregeln beim Üben, Text und Abbildung, Abschluss 7/16, 8/16, 16/16 und Teilpunkte, Freischaltungen, getrennter Lehrkraft-Speicher, Rückweg aus Merkheft/Zusatz, WPFG-Links, Tastatur, Druck mit/ohne Lösungen |
 | `tests/mathematik.test.js` | Bewertung von Wahrscheinlichkeiten (Bruch, Dezimalzahl, Prozent, Grenzwerte), alle 22 Aufgabengeneratoren mit je 1000 Varianten, Auswahlaufgaben ohne Dubletten, Mengen, Baumdiagramme, eigene Versuchsreihe |
 | `tests/speicherung.test.js` | Fortschritt mit mehreren Tabs, Synchronisation, Zurücksetzen, Speicherfehler, alte Speicherstände, Eingabesicherheit, Lehrkraftansicht, Kontrollcodes |
 | `tests/exit-ticket.test.js` | Bestehensgrenze, Check-in-Karte, Freischaltung, Wiederholung mit neuen Fragen |
 | `tests/abschluss.test.js` | 12 Aufgaben / 16 Punkte / ab 8 bestanden, feste Aufgabentypen je Position, Varianten, Punktvergabe, Auswertung |
-| `tests/mobil.test.js` | alle Stationen bei 320, 390, 768, 1024 und 1440 px ohne horizontales Scrollen |
+| `tests/mobil.test.js` | alle Stationen bei 320, 375, 390, 507, 768, 1024 und 1440 px ohne horizontales Scrollen (simulierte Breiten in Chromium, keine echten Geräte) |
 | `tests/barrierefreiheit.test.js` | Beschriftungen, `aria-pressed`, Fokus, Muster und Textbeschreibungen, reduzierte Bewegung, Fortschrittsanzeige |
 
 **Automatisch:** GitHub Actions führt die Tests bei jedem Pull Request und vor jeder Veröffentlichung aus (siehe „Nutzung“).
