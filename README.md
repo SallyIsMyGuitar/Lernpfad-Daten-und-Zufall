@@ -17,7 +17,11 @@ Die Seite besteht aus **einer einzigen Datei** (`index.html`) ohne Abhängigkeit
 5. **Exit-Ticket:** drei Fragen aus einem Fragen-Pool in zufälliger Reihenfolge, je ein Versuch. Ab 2 von 3 richtig erscheint eine Check-in-Karte mit Datum, geübtem Niveau und Kontrollcode. Danach wird die nächste Station freigeschaltet.
 
 **Eingaben:**
-- Wahrscheinlichkeiten und relative Häufigkeiten dürfen als Bruch (`1/6`), Dezimalzahl (`0,17`) oder in Prozent (`16,7 %`) eingegeben werden. Toleranz ±0,005, d. h. zwei Nachkommastellen bzw. Prozent auf ganze Zahlen genügen. Eine Zahl über 1 ohne Prozentzeichen (z. B. `50`) wird nicht gewertet, sondern mit einem Hinweis zurückgegeben.
+- Wahrscheinlichkeiten und relative Häufigkeiten dürfen als Bruch (`1/6`), Dezimalzahl (`0,17`) oder in Prozent (`16,7 %`) eingegeben werden. Die Regel steht unter jedem Eingabefeld:
+  - **Bruch:** muss exakt stimmen, gekürzt oder ungekürzt (`2/12` für ⅙ ist richtig, `17/100` nicht).
+  - **Dezimalzahl:** mindestens zwei Nachkommastellen, **Prozent:** mindestens ganze Prozent. Richtig ist der korrekt gerundete Wert (`0,17`, `17 %`, `16,7 %`, `0,1667`). Abgeschnittene Werte (`0,16`, `0,166`) zählen nicht. Genaue Werte mit weniger Stellen (`0,5`) sind richtig.
+  - **0 und 1** (bzw. 0 % und 100 %) zählen nur beim unmöglichen bzw. sicheren Ereignis. Bei P = 1/200 ist `0` also falsch.
+  - Werte unter 0 oder über 1 bzw. 100 % werden nicht gewertet, sondern mit einem Hinweis zurückgegeben. Das gilt auch für eine Zahl über 1 ohne Prozentzeichen (z. B. `50`).
 - Ereignisse und Ergebnisräume werden als Menge eingegeben, indem man die Ergebnisse antippt. Das unmögliche Ereignis entsteht, wenn man keins antippt.
 
 Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen, Drucken oder als PDF sichern.
@@ -55,7 +59,11 @@ Reißnagel, Kronkorken, Legostein und das Schwein beim Schweinewürfeln sind unr
 | Schwein | Seite 0,65 · Rücken 0,22 · auf den Beinen 0,09 · Schnauze 0,03 · Backe 0,01 |
 | Kreise aus Schnüren | ein großer Kreis ⅔ · zwei kleine Kreise ⅓ (exakt) |
 
-Die Werte stehen im Skript unter `GERAETE` und `SCHWEIN` und lassen sich dort an eigene Klassendaten anpassen.
+Die Werte sind **Beispielwerte**. Sie hängen von Material, Bauform, Untergrund und Wurftechnik ab. Die Simulation in Station 2 zeigt die verwendeten Werte an.
+
+- **Zentral anpassen:** Die Werte stehen im Skript nur unter `GERAETE` und `SCHWEIN`. Station 1 und die Übungsaufgaben in Station 2 lesen sie von dort.
+- **Eigene Klassendaten:** In der Simulation (Station 2) lassen sich unter „Eigene Klassendaten als Simulationsgrundlage verwenden“ die absoluten Häufigkeiten einer echten Versuchsreihe (mindestens 50 Würfe) eintragen. Die Simulation rechnet dann mit diesen relativen Häufigkeiten. Die Daten werden nicht gespeichert.
+- **Eigene Versuchsreihe:** Die optionale Eingabe in Station 2 prüft die kumulativen Werte. Zwischen zwei Messpunkten können höchstens so viele Treffer hinzukommen, wie Würfe dazukommen.
 
 ## Herkunft der Ideen
 
