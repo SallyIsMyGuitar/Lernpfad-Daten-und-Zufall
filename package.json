@@ -1,0 +1,14 @@
+{
+  "name": "lernpfad-daten-und-zufall",
+  "private": true,
+  "description": "Interaktiver Lernpfad Daten und Zufall (Mathematik 9, Realschule Bayern) – Testsuite",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
