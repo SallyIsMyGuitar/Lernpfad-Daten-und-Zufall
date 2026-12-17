@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lernpfad: Daten und Zufall (M9)</title>
 <style>
-:root{--ink:#1f2937;--mut:#6b7280;--bg:#f4f6fb;--card:#fff;--line:#e5e7eb;--blue:#2563eb;--green:#16a34a;--orange:#ea580c;--red:#dc2626;--merk:#fff7d6;--merkline:#e0b400}
+:root{--ink:#1f2937;--mut:#4b5563;--bg:#f4f6fb;--card:#fff;--line:#e5e7eb;--blue:#2563eb;--green:#16a34a;--orange:#ea580c;--red:#dc2626;--merk:#fff7d6;--merkline:#e0b400}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:17px}
 header.top{background:#1e3a8a;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
@@ -24,6 +24,10 @@ h2{margin:8px 0 4px}h3{margin:0 0 8px;font-size:18px}
 .stn .nr{width:42px;height:42px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .stn.ok .nr{background:var(--green)}
 .stn .t{font-weight:600}.stn .s{font-size:14px;color:var(--mut)}
+.stw{flex:1;min-width:0}
+.stp{display:flex;align-items:center;gap:8px;margin-top:6px}.stp .pb{flex:1;max-width:260px}.stp .pct{font-size:13px;color:var(--mut);min-width:40px}
+.sst{font-size:14px;margin-top:2px}
+.resume{border-left:6px solid var(--blue)}
 .btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-size:16px;font-weight:600;cursor:pointer;margin:6px 6px 6px 0}
 .btn.sec{background:#e5e7eb;color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -74,6 +78,9 @@ svg.fig{max-width:100%;height:auto;display:block;margin:6px auto;background:#fff
 .code{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:2px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:15px;justify-content:center}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:4px;vertical-align:-2px}
+.qt:focus{outline:none}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .die{font-size:54px;line-height:1}
 /* Notation nach Zeichenkatalog (ISB, LehrplanPLUS RS M 5–10) */
 .ov{text-decoration:overline;text-decoration-thickness:1px}
@@ -84,6 +91,20 @@ details summary{cursor:pointer}
 .xa{border-top:1px dashed var(--line);padding:10px 0 12px}
 .xa .xh{margin:0 0 4px}.xniv{font-size:13px;color:var(--mut);margin-left:6px}
 .xa details{margin-top:6px}.xa summary{color:var(--blue);font-weight:600;font-size:15px}
+/* Kleine Bildschirme: Tabellen scrollen in sich, die Seite bleibt schmal */
+main{overflow-wrap:anywhere}
+.legend span{overflow-wrap:anywhere}
+@media (max-width:700px){
+ body{font-size:16px}
+ main{padding:10px}
+ .card,.step{padding:12px}
+ table.t{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+ table.t th,table.t td{padding:4px 5px}
+ table.t input{width:56px}
+ input.num{max-width:100%}
+ select.gap,select.sel{max-width:100%}
+ .btn{padding:10px 14px}
+}
 #printArea{display:none}
 @media print{
  body.printing header.top,body.printing main{display:none}
@@ -95,6 +116,11 @@ details summary{cursor:pointer}
 </style>
 </head>
 <body>
+<svg id="svgDefs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<pattern id="pat-rot" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="#7f1d1d" fill-opacity=".45"/></pattern>
+<pattern id="pat-gruen" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.8" fill="#14532d" fill-opacity=".55"/></pattern>
+<pattern id="pat-gelb" width="8" height="8" patternUnits="userSpaceOnUse"><rect y="3" width="8" height="2" fill="#713f12" fill-opacity=".45"/></pattern>
+</defs></svg>
 <header class="top">
   <h1>Lernpfad · Daten und Zufall <span id="hWpfg" class="wtag"></span></h1>
   <button id="bHome" type="button">Übersicht</button>
@@ -251,29 +277,42 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ====== Grafiken ====== */
 const COL={rot:'#ef4444',blau:'#3b82f6',gelb:'#facc15',grün:'#22c55e',lila:'#a855f7',orange:'#f97316'};
+// Zusätzlich zur Farbe ein Muster (Rot: Streifen, Grün: Punkte, Gelb: Querstriche), damit Farben auch ohne Farbsehen unterscheidbar sind.
+// Die Muster stehen einmal im Dokument (#svgDefs).
+const PAT={rot:'pat-rot',grün:'pat-gruen',gelb:'pat-gelb'};
+const swatch=c=>`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><rect width="16" height="16" rx="3" fill="${COL[c]}"/>${PAT[c]?`<rect width="16" height="16" rx="3" fill="url(#${PAT[c]})"/>`:''}</svg>`;
 // Glücksrad: sectors = [{c:'rot', deg:90, lab:'1'}], beginnt oben, im Uhrzeigersinn
 function wheelSvg(sectors,o={}){
   const R=80,cx=100,cy=100;let a=-90,s='';
   const pt=(ang,r)=>[cx+r*Math.cos(ang*Math.PI/180),cy+r*Math.sin(ang*Math.PI/180)];
   sectors.forEach(sc=>{
     const a2=a+sc.deg,[x1,y1]=pt(a,R),[x2,y2]=pt(a2,R),large=sc.deg>180?1:0;
-    s+=sc.deg>=360?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${COL[sc.c]||sc.c}" stroke="#111" stroke-width="1.5"/>`
-      :`<path d="M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${R},${R} 0 ${large} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="${COL[sc.c]||sc.c}" stroke="#111" stroke-width="1.5"/>`;
+    const shape=fill=>sc.deg>=360?`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${fill}" stroke="#111" stroke-width="1.5"/>`
+      :`<path d="M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${R},${R} 0 ${large} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="${fill}" stroke="#111" stroke-width="1.5"/>`;
+    s+=shape(COL[sc.c]||sc.c);if(PAT[sc.c])s+=shape(`url(#${PAT[sc.c]})`);
     const lab=sc.lab!=null?sc.lab:(o.deg?sc.deg+'°':'');
     if(lab!==''){const [lx,ly]=pt(a+sc.deg/2,R*.62);s+=`<text x="${lx.toFixed(1)}" y="${(ly+5).toFixed(1)}" font-size="${o.deg?13:16}" text-anchor="middle" font-weight="700" fill="#111">${lab}</text>`;}
     a=a2;
   });
   s+=`<circle cx="${cx}" cy="${cy}" r="5" fill="#111"/><path d="M${cx-9},4 L${cx+9},4 L${cx},22 Z" fill="#111"/>`;
-  return `<svg class="fig" viewBox="0 0 200 200" width="${o.w||220}" role="img" aria-label="Glücksrad">${s}</svg>`;
+  return `<svg class="fig" viewBox="0 0 200 200" width="${o.w||220}" role="img" aria-label="${esc(wheelDesc(sectors,o))}">${s}</svg>`;
 }
-const wheelLegend=cols=>`<div class="legend">${cols.map(c=>`<span><i style="background:${COL[c]}"></i>${c}</span>`).join('')}</div>`;
+// Textbeschreibung eines Glücksrads für Screenreader
+function wheelDesc(sectors,o={}){
+  const n=sectors.length,same=sectors.every(x=>Math.abs(x.deg-sectors[0].deg)<1e-9);
+  if(sectors.some(x=>x.lab!=null))return `Glücksrad mit ${n} ${same?'gleich großen ':''}Feldern, beschriftet mit ${sectors.map(x=>x.lab).join(', ')}`;
+  const by={};sectors.forEach(x=>{by[x.c]=by[x.c]||{k:0,d:0};by[x.c].k++;by[x.c].d+=x.deg;});
+  const parts=Object.keys(by).map(c=>o.deg||!same?`${c} ${Math.round(by[c].d)}°`:`${c} ${by[c].k} ${by[c].k===1?'Feld':'Felder'}`);
+  return `Glücksrad mit ${n} ${same?'gleich großen ':''}Feldern: ${parts.join(', ')}`;
+}
+const wheelLegend=cols=>`<div class="legend">${cols.map(c=>`<span>${swatch(c)}${c}</span>`).join('')}</div>`;
 // Urne mit Kugeln
 function urnSvg(counts){ // counts: [['rot',3],['blau',2]]
   const balls=[];counts.forEach(([c,n])=>{for(let i=0;i<n;i++)balls.push(c);});
   const per=Math.min(6,Math.max(3,Math.ceil(Math.sqrt(balls.length*1.6)))),rows=Math.ceil(balls.length/per);
   const W=per*30+40,H=rows*30+40;let s=`<path d="M10,12 L10,${H-8} Q10,${H-2} 16,${H-2} L${W-16},${H-2} Q${W-10},${H-2} ${W-10},${H-8} L${W-10},12" fill="#f8fafc" stroke="#111" stroke-width="2"/>`;
-  shuffle(balls).forEach((c,i)=>{const r=Math.floor(i/per),k=i%per;s+=`<circle cx="${35+k*30}" cy="${H-22-r*30}" r="12" fill="${COL[c]}" stroke="#111"/>`;});
-  return `<svg class="fig" viewBox="0 0 ${W} ${H}" width="${Math.min(260,W*1.3)}" role="img" aria-label="Urne">${s}</svg>`;
+  shuffle(balls).forEach((c,i)=>{const r=Math.floor(i/per),k=i%per,x=35+k*30,y=H-22-r*30;s+=`<circle cx="${x}" cy="${y}" r="12" fill="${COL[c]}" stroke="#111"/>`;if(PAT[c])s+=`<circle cx="${x}" cy="${y}" r="12" fill="url(#${PAT[c]})"/>`;});
+  return `<svg class="fig" viewBox="0 0 ${W} ${H}" width="${Math.min(260,W*1.3)}" role="img" aria-label="Urne mit ${esc(urnText(counts))}">${s}</svg>`;
 }
 // Bruch im SVG
 function sf(x,y,v){
@@ -296,7 +335,9 @@ function treeSvg(o){
   s+=node(P1[0],A,cA)+node(P1[1],B,cB);
   const lab=[[A,A],[A,B],[B,A],[B,B]];
   P2.forEach((p,i)=>{s+=node(p,lab[i][1],lab[i][1]===A?cA:cB);s+=`<text x="${p[0]+24}" y="${p[1]+5}" font-size="15" fill="#111">${lab[i][0]}${lab[i][1]}${o.ends&&o.ends[i]?' '+o.ends[i]:''}</text>`;});
-  return `<svg class="fig" viewBox="0 0 400 280" width="400" role="img" aria-label="Baumdiagramm">${s}</svg>`;
+  const t=v=>v==null?'':typeof v==='string'?v:v[0]===0?'0':`${v[0]}/${v[1]}`;
+  const desc=o.p?`Baumdiagramm mit zwei Stufen. 1. Stufe: ${A} ${t(o.p[0])}, ${B} ${t(o.p[1])}. 2. Stufe nach ${A}: ${A} ${t(o.q[0][0])}, ${B} ${t(o.q[0][1])}; nach ${B}: ${A} ${t(o.q[1][0])}, ${B} ${t(o.q[1][1])}.`:'Baumdiagramm mit zwei Stufen';
+  return `<svg class="fig" viewBox="0 0 400 280" width="400" role="img" aria-label="${esc(desc)}">${s}</svg>`;
 }
 
 /* ====== Merkkästen (Hefteinträge) ====== */
@@ -361,7 +402,7 @@ P(eine rote und eine blaue) = P(RB) + P(BR) = ${fr(2,3)} · ${fr(1,2)} + ${fr(1,
 
 /* ====== Bausteine ====== */
 function mc(body,o,onOk,onBad){
-  const box=h('div',{class:'q'},h('p',{class:'qt',html:o.q}));
+  const box=h('div',{class:'q'},h('p',{class:'qt',html:o.q,tabindex:'-1'}));
   const fb=h('div',{class:'fb','aria-live':'polite'}),list=h('div',{class:'opts'});
   const order=shuffle(o.options.map((_,i)=>i));
   order.forEach(i=>{
@@ -378,10 +419,10 @@ function mc(body,o,onOk,onBad){
 // Eingabefeld je nach Aufgabenart: num (Zahl), prob (Bruch/Dezimal/Prozent), set (Ergebnisse antippen)
 function ansWidget(t){
   if(t.kind==='set'){
-    const sel=new Set(),wrap=h('div',{class:'chips'}),prev=h('div',{class:'setprev'});
+    const sel=new Set(),wrap=h('div',{class:'chips',role:'group','aria-label':'Ergebnisse auswählen'}),prev=h('div',{class:'setprev','aria-live':'polite'});
     const upd=()=>{prev.innerHTML=`${t.setName||'E'} = ${setS(t.universe.filter(u=>sel.has(u)))}`;};
-    const btns=t.universe.map(u=>{const b=h('button',{class:'chip',type:'button'},String(u));
-      b.addEventListener('click',()=>{if(b.disabled)return;if(sel.has(u)){sel.delete(u);b.classList.remove('on');}else{sel.add(u);b.classList.add('on');}upd();});wrap.append(b);return b;});
+    const btns=t.universe.map(u=>{const b=h('button',{class:'chip',type:'button','aria-pressed':'false'},String(u));
+      b.addEventListener('click',()=>{if(b.disabled)return;if(sel.has(u)){sel.delete(u);b.classList.remove('on');}else{sel.add(u);b.classList.add('on');}b.setAttribute('aria-pressed',String(sel.has(u)));upd();});wrap.append(b);return b;});
     upd();
     return {el:h('div',{},h('p',{class:'muted',style:'margin:0'},'Tippe alle Ergebnisse an, die dazugehören. Gehört keins dazu, tippe keins an.'),wrap,prev),
       read(){const a=t.universe.filter(u=>sel.has(u));const ok=a.length===t.answer.length&&t.answer.every(x=>sel.has(x));return {status:'ok',ok,sel:a,shown:`${t.setName||'E'} = ${setS(a)}`};},
@@ -418,9 +459,12 @@ function inQ(body,o,onOk,onBad){
   };
   btn.addEventListener('click',check);
   if(w.input)w.input.addEventListener('keydown',e=>{if(e.key==='Enter')check();});
-  const box=h('div',{class:'q'},h('p',{class:'qt',html:o.q}),h('div',{},w.el,' ',btn),fb);
+  const qp=h('p',{class:'qt',html:o.q,id:uid('q'),tabindex:'-1'});if(w.input)w.input.setAttribute('aria-labelledby',qp.id);
+  const box=h('div',{class:'q'},qp,h('div',{},w.el,' ',btn),fb);
   body.append(box);return box;
 }
+let uidN=0;const uid=p=>`${p}${++uidN}`;
+const SMOOTH=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
 function nextBtn(body,label,fn){const b=h('button',{class:'btn',type:'button'},label);b.addEventListener('click',()=>{b.disabled=true;fn();});body.append(b);return b;}
 function videoBlock(body,key,text){
   const v=VIDEOS[key];
@@ -454,7 +498,7 @@ function guided(body,items,done){
 function gapText(body,parts,done,intro){
   if(intro)body.append(h('p',{html:intro}));
   const sels=[],p=h('p',{style:'line-height:2.4'});
-  parts.forEach(x=>{if(typeof x==='string')p.append(h('span',{html:x}));else{const s=h('select',{class:'gap'},h('option',{value:''},'– wählen –'),...x.opts.map((o,i)=>h('option',{value:String(i)},o)));s._ok=x.ok;sels.push(s);p.append(s);}});
+  parts.forEach(x=>{if(typeof x==='string')p.append(h('span',{html:x}));else{const s=h('select',{class:'gap','aria-label':`Lücke ${sels.length+1}`},h('option',{value:''},'– wählen –'),...x.opts.map((o,i)=>h('option',{value:String(i)},o)));s._ok=x.ok;sels.push(s);p.append(s);}});
   const fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Prüfen');
   btn.addEventListener('click',()=>{
     let wrong=0;sels.forEach(s=>{const ok=s.value===String(s._ok);s.style.borderColor=s.value===''?'':ok?'var(--green)':'var(--red)';if(!ok)wrong++;});
@@ -473,10 +517,11 @@ function practice(body,n,gens,need,done){
   let solved=cnts.leicht+cnts.standard+cnts.plus;
   const tabs=h('div',{class:'tabs'}),area=h('div'),cnt=h('div',{class:'muted'});
   const names={leicht:'🟢 leicht',standard:'🟡 standard',plus:'🔴 plus'};
-  Object.keys(names).forEach(k=>{const t=h('button',{class:'tab'+(k===niv?' on':''),type:'button'},names[k]);t.addEventListener('click',()=>{niv=k;[...tabs.children].forEach(x=>x.classList.remove('on'));t.classList.add('on');newTask();});tabs.append(t);});
+  tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Niveau wählen');
+  Object.keys(names).forEach(k=>{const t=h('button',{class:'tab'+(k===niv?' on':''),type:'button','aria-pressed':String(k===niv)},names[k]);t.addEventListener('click',()=>{niv=k;[...tabs.children].forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});t.classList.add('on');t.setAttribute('aria-pressed','true');newTask(true);});tabs.append(t);});
   body.append(h('p',{class:'muted'},`Löse mindestens ${need} Aufgaben richtig. Wähle dein Niveau – du kannst jederzeit wechseln. Eine Aufgabe zählt, wenn du sie ohne Lösungsweg schaffst (Auswahlaufgaben im 1. Versuch, Eingabeaufgaben spätestens im 2. Versuch). Tipps sind erlaubt. Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.`),tabs,area,cnt);
   const upd=()=>{cnt.textContent=`✓ ${solved} von ${need} gezählten Aufgaben gelöst`;};
-  function newTask(){
+  function newTask(focus){
     const t=gens[niv]();let tries=0,hintN=0,ok=false,solShown=false;const tNiv=niv;
     area.innerHTML='';
     const q=h('div'),hints=h('div'),sol=h('div'),act=h('div');
@@ -487,7 +532,7 @@ function practice(body,n,gens,need,done){
     const showSol=()=>{sol.innerHTML='';sol.append(h('div',{class:'sol',html:t.solution}));};
     hintBtn.addEventListener('click',()=>{if(hintN<t.hints.length){hints.append(h('div',{class:'hint',html:'💡 '+t.hints[hintN++]}));}if(hintN>=t.hints.length)hintBtn.disabled=true;});
     solveBtn.addEventListener('click',()=>{solShown=true;showSol();nxt.style.display='';solveBtn.disabled=true;hintBtn.disabled=true;q.querySelectorAll('input,button').forEach(x=>x.disabled=true);});
-    nxt.addEventListener('click',newTask);
+    nxt.addEventListener('click',()=>newTask(true));
     const onOk=()=>{if(ok||solShown)return;ok=true;
       const counts=t.kind==='mc'?tries===0:tries<=1;
       if(counts){solved++;cnts[tNiv]++;update(s=>{s.niv=s.niv||{};s.niv[n]=mergeNiv(s.niv[n],cnts);});upd();}
@@ -499,6 +544,7 @@ function practice(body,n,gens,need,done){
     if(t.kind==='mc')mc(q,{q:t.question,options:t.options,correct:t.correct,hint:t.badHint},onOk,onBad);
     else inQ(q,{...t,q:t.question,hint:t.badHint},onOk,onBad);
     act.append(hintBtn,solveBtn,nxt);
+    if(focus){const f=q.querySelector('.qt');if(f)f.focus();} // Fokus auf die neue Aufgabe
   }
   upd();newTask();
   if(solved>=need&&!fin){fin=true;done();}
@@ -529,7 +575,7 @@ function exitTicket(body,n,pools,done){
     if(idx>=qs.length)return finish();
     const q=qs[idx];
     box.append(h('p',{class:'muted'},`Frage ${idx+1} von ${qs.length} · Du hast pro Frage nur einen Versuch.`));
-    const qb=h('div',{class:'q'},h('p',{class:'qt',html:q.q}));
+    const qp=h('p',{class:'qt',html:q.q,tabindex:'-1'}),qb=h('div',{class:'q'},qp);if(idx>0)setTimeout(()=>qp.focus({preventScroll:true}),50);
     const list=h('div',{class:'opts'}),fb=h('div',{class:'fb','aria-live':'polite'});
     shuffle(q.options.map((_,i)=>i)).forEach(i=>{
       const b=h('button',{class:'opt',type:'button',html:q.options[i]});
@@ -681,6 +727,8 @@ function wuerfelExp(body,done){
 }
 
 /* ====== Station 2: Gesetz der großen Zahlen ====== */
+// Linienarten zusätzlich zur Farbe
+const DASH=['','6 3','2 3','8 3 2 3','1 2','10 4'];
 function lineChart(series,total,cols,labels){
   // series: Array pro Ergebnis mit [n, relH]-Punkten
   const X0=44,X1=350,Y0=16,Y1=176,xs=n=>X0+(X1-X0)*n/Math.max(total,10),ys=v=>Y1-(Y1-Y0)*v;
@@ -690,8 +738,8 @@ function lineChart(series,total,cols,labels){
   s+=`<text x="${X0}" y="${Y1+14}" font-size="10" fill="#6b7280">0</text><text x="${X1}" y="${Y1+14}" font-size="10" text-anchor="end" fill="#6b7280">${Math.max(total,10)} Würfe</text>`;
   series.forEach((pts,i)=>{if(!pts.length)return;const step=Math.max(1,Math.floor(pts.length/400));let d='';
     pts.forEach((p,j)=>{if(j%step&&j!==pts.length-1)return;d+=(d?'L':'M')+xs(p[0]).toFixed(1)+','+ys(p[1]).toFixed(1);});
-    s+=`<path d="${d}" fill="none" stroke="${cols[i]}" stroke-width="2"/>`;});
-  return `<svg class="fig" viewBox="0 0 360 196" width="520" role="img" aria-label="Verlauf der relativen Häufigkeiten">${s}</svg>`+`<div class="legend">${labels.map((l,i)=>`<span><i style="background:${cols[i]}"></i>${esc(l)}</span>`).join('')}</div>`;
+    s+=`<path d="${d}" fill="none" stroke="${cols[i]}" stroke-width="2"${DASH[i]?` stroke-dasharray="${DASH[i]}"`:''}/>`;});
+  return `<svg class="fig" viewBox="0 0 360 196" width="520" role="img" aria-label="${esc(`Verlauf der relativen Häufigkeiten über ${total} Würfe`+(series.some(p=>p.length)?'. Zuletzt: '+series.map((p,i)=>p.length?`${labels[i]} ${pct(p[p.length-1][1])}`:'').filter(Boolean).join(', '):''))}">${s}</svg>`+`<div class="legend">${labels.map((l,i)=>`<span><svg width="26" height="10" aria-hidden="true" style="margin-right:4px"><line x1="1" x2="25" y1="5" y2="5" stroke="${cols[i]}" stroke-width="3"${DASH[i]?` stroke-dasharray="${DASH[i]}"`:''}/></svg>${esc(l)}</span>`).join('')}</div>`;
 }
 function simExp(body,done){
   let key='reissnagel',cnt,n,hist,maxN=0;const MAX=5000;
@@ -735,8 +783,8 @@ function simExp(body,done){
 // Eigene Versuchsreihe eintragen (optional)
 function ownData(body,done){
   const steps=[10,25,50,100,200];
-  const name=h('input',{class:'num',type:'text',placeholder:'z. B. Kronkorken: Rücken',style:'width:260px'});
-  const ins=steps.map(()=>h('input',{type:'text',inputmode:'numeric'}));
+  const name=h('input',{class:'num',type:'text',placeholder:'z. B. Kronkorken: Rücken',style:'width:260px','aria-label':'Gerät und Ergebnis'});
+  const ins=steps.map(st=>h('input',{type:'text',inputmode:'numeric','aria-label':`absolute Häufigkeit nach ${st} Würfen`}));
   const out=h('div'),fb=h('div',{class:'fb','aria-live':'polite'});
   const t=h('table',{class:'t'},h('tr',{},h('th',{},'nach … Würfen'),...steps.map(s=>h('th',{},String(s)))),h('tr',{},h('td',{},'absolute Häufigkeit'),...ins.map(i=>h('td',{},i))));
   const b=h('button',{class:'btn',type:'button'},'Relative Häufigkeiten berechnen');
@@ -958,7 +1006,7 @@ function estimateWheel(body,done){
     if(ri>=rounds.length){done();return;}
     const R=rounds[ri++],box=h('div',{class:'q'});area.append(box);
     box.append(h('p',{class:'qt'},`Glücksrad ${ri}: Wie groß ist P(${R.c})?`),h('div',{html:wheelSvg(R.w.secs,{deg:R.deg})+wheelLegend(R.w.cols)}));
-    const out=h('output',{},'50 %'),sl=h('input',{type:'range',min:0,max:100,step:1,value:50});sl.addEventListener('input',()=>{out.textContent=sl.value+' %';});
+    const out=h('output',{},'50 %'),sl=h('input',{type:'range',min:0,max:100,step:1,value:50,'aria-label':`Schätzung für P(${R.c}) in Prozent`});sl.addEventListener('input',()=>{out.textContent=sl.value+' %';});
     const fix=h('button',{class:'btn',type:'button'},'Schätzung festlegen');
     box.append(h('label',{},'1. Schätze: P(',R.c,') ≈ ',out),sl,fix);
     fix.addEventListener('click',()=>{fix.disabled=true;sl.disabled=true;const est=+sl.value;
@@ -999,7 +1047,7 @@ function schnurExp(body,done){
 const SCHWEIN={pos:['Seite','Rücken','auf den Beinen','Schnauze','Backe'],p:[.65,.22,.09,.03,.01],pts:[1,5,5,10,15]};
 function schweinExp(body,done){
   body.append(h('p',{html:'Beim <b>Schweinewürfeln</b> wirft man ein kleines Plastikschwein. Je nachdem, wie es landet, gibt es Punkte. Mögliche Lagen: <b>auf der Seite</b>, <b>auf dem Rücken</b>, <b>auf den Beinen</b> (es steht), <b>auf der Schnauze</b> (Kopfstand) oder <b>auf einer Backe</b> (es lehnt auf Schnauze, Backe und Ohr).'}));
-  const pts=['1','5','5','10','15'],sels=SCHWEIN.pos.map(()=>h('select',{class:'sel'},h('option',{value:''},'–'),...['1','5','10','15'].map(v=>h('option',{value:v},v))));
+  const pts=['1','5','5','10','15'],sels=SCHWEIN.pos.map(p=>h('select',{class:'sel','aria-label':`Punkte für „${p}“`},h('option',{value:''},'–'),...['1','5','10','15'].map(v=>h('option',{value:v},v))));
   const fb=h('div',{class:'fb'}),fix=h('button',{class:'btn',type:'button'},'Punkte festlegen');
   body.append(h('p',{class:'qt'},'1. Verteile die Punkte 1, 5, 5, 10 und 15 auf die fünf Lagen (jede Punktzahl einmal, die 5 zweimal). Überlege: Welche Lage ist selten?'),
     h('table',{class:'t'},h('tr',{},...SCHWEIN.pos.map(p=>h('th',{},p))),h('tr',{},...sels.map(s=>h('td',{},s)))),fix,fb);
@@ -1099,21 +1147,22 @@ function abschluss(body,done){
     box.append(h('div',{class:'pb'},h('i',{style:`width:${idx/tasks.length*100}%`})),
       h('p',{class:'muted'},`Variante ${variant} · Aufgabe ${idx+1} von ${tasks.length} · ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · Du hast nur einen Versuch. Ob deine Antwort stimmt, siehst du in der Auswertung.`));
     if(t.prompt)box.append(h('div',{html:t.prompt}));
-    const qb=h('div',{class:'q'},h('p',{class:'qt',html:t.question}));box.append(qb);
+    const qp=h('p',{class:'qt',html:t.question,id:uid('q'),tabindex:'-1'}),qb=h('div',{class:'q'},qp);box.append(qb);
     const nxt=()=>nextBtn(box,idx<tasks.length-1?'Weiter →':'Auswerten',()=>{idx++;show();});
     if(t.kind==='mc'){
       const list=h('div',{class:'opts'});
       shuffle(t.options.map((_,i)=>i)).forEach(i=>{const b=h('button',{class:'opt',type:'button',html:t.options[i]});
         b.addEventListener('click',()=>{if(b.disabled)return;[...list.children].forEach(x=>x.disabled=true);b.classList.add('sel');b.setAttribute('aria-pressed','true');t.given=t.options[i];t.ok=i===(t.correct||0);nxt();});list.append(b);});
-      qb.append(list);
+      qb.append(list);if(idx>0)setTimeout(()=>qp.focus({preventScroll:true}),50);
     }else{
       const w=ansWidget(t),fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Antwort abgeben');let sent=false;
       const sub=()=>{if(sent)return;const r=w.read();if(r.status==='nan'){fb.className='fb bad';fb.textContent=r.msg;return;}
         sent=true;w.disable();btn.disabled=true;fb.className='fb';fb.textContent='Antwort gespeichert.';t.given=r.shown;t.ok=r.ok;t.r=r.r;t.sel=r.sel;nxt();};
       btn.addEventListener('click',sub);if(w.input)w.input.addEventListener('keydown',e=>{if(e.key==='Enter')sub();});
+      if(w.input)w.input.setAttribute('aria-labelledby',qp.id);
       qb.append(h('div',{},w.el,' ',btn),fb);setTimeout(()=>w.focus(),50);
     }
-    if(idx>0)box.scrollIntoView({behavior:'smooth',block:'start'});
+    if(idx>0)box.scrollIntoView({behavior:SMOOTH,block:'start'});
   }
   function finish(){
     const score=tasks.reduce((s,t)=>s+(t.ok?t.pts:0),0),pass=score>=A7PASS;
@@ -1144,7 +1193,7 @@ function abschluss(body,done){
       box.append(h('p',{},`Du brauchst mindestens ${A7PASS} Punkte. Wiederhole die empfohlenen Stationen und starte den Abschluss-Check dann neu. Du bekommst neue Aufgaben.`));
       nextBtn(box,'Abschluss-Check wiederholen',start);
     }
-    box.scrollIntoView({behavior:'smooth',block:'start'});
+    box.scrollIntoView({behavior:SMOOTH,block:'start'});
   }
   start();
 }
@@ -1509,12 +1558,32 @@ function home(){
   const hasData=Object.keys(state).some(k=>k!=='wpfg');
   const list=h('div',{class:'stations'});
   Object.keys(STATIONS).forEach(k=>{const n=+k,st=STATIONS[n];if(st.zusatz)list.append(h('p',{class:'muted',style:'margin:14px 0 4px'},'Zusatz (freiwillig, Ausblick auf Klasse 10, ab Station 5 freigeschaltet, zählt nicht für den Abschluss-Check):'));
-    const b=h('button',{class:'stn'+(state[n]?' ok':''),type:'button'},h('div',{class:'nr'},state[n]?'✓':(st.zusatz?'Z':String(n))),h('div',{},h('div',{class:'t'},st.title),h('div',{class:'s'},st.komp)));if(!unlocked(n))b.disabled=true;b.addEventListener('click',()=>station(n));list.append(b);});
+    const pr=stProgress(n);
+    const b=h('button',{class:'stn'+(state[n]?' ok':''),type:'button'},h('div',{class:'nr','aria-hidden':'true'},state[n]?'✓':(st.zusatz?'Z':String(n))),
+      h('div',{class:'stw'},h('div',{class:'t'},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('div',{class:'s'},st.komp),
+        h('div',{class:'stp'},h('div',{class:'pb',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(pr.pct),'aria-label':`Fortschritt Station ${n}`},h('i',{style:`width:${pr.pct}%`})),h('span',{class:'pct'},`${pr.pct} %`)),
+        h('div',{class:'sst'},pr.text)));
+    if(!unlocked(n))b.disabled=true;b.addEventListener('click',()=>station(n));list.append(b);});
+  // Weiter, wo du aufgehört hast
+  const last=state.last&&STATIONS[state.last]&&unlocked(state.last)&&(state.prog||{})[state.last]?state.last:null;
+  if(last){const pr=stProgress(last);app.append(h('div',{class:'card resume'},h('p',{style:'margin:0 0 6px'},h('b',{},'Weitermachen: '),`${STATIONS[last].zusatz?'Zusatzstation':'Station '+last}: ${STATIONS[last].title} – ${pr.text}`),
+    h('button',{class:'btn',type:'button',onclick:()=>station(last)},'▶ Fortsetzen')));}
   app.append(list);
   if(TEACHER)app.append(teacherCard());
   if(hasData)app.append(h('div',{class:'card'},h('p',{class:'muted',style:'margin-top:0'},'Arbeitest du an einem geteilten iPad? Dann setze am Ende deinen Fortschritt zurück, damit die nächste Person von vorne beginnt.'),
     h('button',{class:'btn sec',type:'button',onclick:()=>{if(confirm('Wirklich den gesamten Fortschritt auf diesem Gerät löschen? Check-in-Karten und Merkheft-Freischaltungen gehen verloren.')){resetAll();applyWpfg();home();}}},'🗑 Fortschritt zurücksetzen')));
   window.scrollTo(0,0);
+}
+// Fortschritt einer Station für die Übersicht
+function stProgress(n){
+  const st=STATIONS[n],len=st.steps.length,p=(state.prog||{})[n]||0,r=state[n];
+  const stepName=k=>`Schritt ${k+1} von ${len}: ${st.steps[Math.min(k,len-1)].title}`;
+  if(r){const t=[`✓ abgeschlossen am ${r.date}`,+n===ABS?`${r.score} von ${A7MAX} Punkten`:`Exit-Ticket ${r.score} von 3`];if(r.niv)t.push(`geübt: ${r.niv}`);
+    t.push(p?`▶ Wiederholung bei ${stepName(p)}`:'↻ zum Wiederholen antippen');return {pct:100,text:t.join(' · ')};}
+  if(!unlocked(n))return {pct:0,text:+n===ZUS?'🔒 gesperrt (wird nach Station 5 freigeschaltet)':'🔒 gesperrt (erst die vorige Station abschließen)'};
+  if(!p)return {pct:0,text:'○ noch nicht begonnen'};
+  const nv=nivText((state.niv||{})[n]);
+  return {pct:Math.round(p/len*100),text:`▶ fortsetzen bei ${stepName(p)}`+(nv?` · geübt: ${nv}`:'')};
 }
 function teacherCard(){
   const card=h('div',{class:'card teacher'},h('h3',{},'Lehrkraft-Ansicht'),h('p',{class:'muted'},'Alle Stationen sind freigeschaltet (Link mit ?lehrer=1). Die Kontrollcodes sind eine Plausibilitätsprüfung für die Check-in-Karten, kein Manipulationsschutz: Sie werden im Browser berechnet. Gültige Kontrollcodes für das gewählte Datum:'));
@@ -1540,14 +1609,20 @@ function teacherCard(){
     h('div',{},vin,' ',vbtn),vout);
   return card;
 }
-function station(n){
+function station(n,jump){
   const st=STATIONS[n];app.innerHTML='';
   app.append(h('div',{class:'card'},h('h2',{},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('p',{class:'muted',html:'<b>Ziel:</b> '+st.komp})));
   const list=h('div');app.append(list);
   if(EXTRA[n])app.append(extraBox(n));
   view='station';
   let i=Math.min((state.prog||{})[n]||0,st.steps.length-1);
-  if(i===0&&state.niv&&state.niv[n])update(s=>{if(s.niv)delete s.niv[n];});
+  if(jump!=null)i=jump;
+  if((i===0||jump!=null)&&state.niv&&state.niv[n])update(s=>{if(s.niv)delete s.niv[n];});
+  if(state.last!==n)update(s=>{s.last=n;});
+  // Abgeschlossene Station gezielt wiederholen
+  const pi=st.steps.findIndex(x=>x.title==='Üben');
+  if(state[n]&&i===0&&jump==null&&pi>0)list.append(h('div',{class:'info'},h('div',{},`Du hast diese Station schon abgeschlossen (${+n===ABS?state[n].score+' von '+A7MAX+' Punkten':'Exit-Ticket '+state[n].score+' von 3'}). Du kannst sie von vorne durcharbeiten oder gezielt wiederholen.`),
+    h('button',{class:'btn',type:'button',onclick:()=>station(n,pi)},'Direkt zu „Üben“'),h('button',{class:'btn sec',type:'button',onclick:()=>{update(s=>{s.prog=s.prog||{};delete s.prog[n];});station(n,st.steps.length-1);}},'Direkt zum Exit-Ticket')));
   for(let k=0;k<i;k++){const step=st.steps[k],body=h('div');
     const show=h('button',{class:'btn sec',type:'button'},'Noch einmal ansehen');
     show.addEventListener('click',()=>{show.remove();step.render(body,()=>{});});
@@ -1558,7 +1633,7 @@ function station(n){
     const step=st.steps[i++];const body=h('div');const card=h('section',{class:'step'},h('h3',{},`${i}. ${step.title}`),body);list.append(card);
     const fin=once(()=>{card.classList.add('done');setProg(i);setTimeout(next,200);});
     step.render(body,fin);
-    if(i>1)card.scrollIntoView({behavior:'smooth',block:'start'});
+    if(i>1)card.scrollIntoView({behavior:SMOOTH,block:'start'});
   }
   const startAt=i;next();if(startAt===0)window.scrollTo(0,0);
 }
