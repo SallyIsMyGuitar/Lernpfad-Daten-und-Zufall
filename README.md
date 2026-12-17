@@ -1,1 +1,116 @@
-# Lernpfad-Daten-und-Zufall
+# Lernpfad: Daten und Zufall
+
+Interaktiver Lernpfad für die **9. Jahrgangsstufe, Wahlpflichtfächergruppe II/III (Mathematik, Realschule Bayern)**, LehrplanPLUS M9 (II/III), **Lernbereich 7 „Daten und Zufall“** (ca. 9 Std.). Die Kompetenzerwartungen sind wortgleich mit M9 (I), Lernbereich 8. Die Schülerinnen und Schüler erarbeiten das Kapitel selbstständig. Sie führen Zufallsexperimente durch oder simulieren sie, entdecken Regeln selbst und üben auf ihrem Niveau.
+
+Der Lernpfad eignet sich für einen Projekttag mit echten Experimenten (Kronkorken, Reißnagel, Legostein, Schnüre). Er funktioniert aber auch allein, weil alle Experimente zusätzlich simuliert werden.
+
+> **Status: Beta-Phase – in Prüfung.** Alle Stationen müssen noch von der Lehrkraft fachlich und didaktisch geprüft werden. Sie sind noch **nicht für den Unterricht freigegeben**. Erklärvideos sind noch nicht eingetragen (siehe „Noch offen“).
+
+Die Seite besteht aus **einer einzigen Datei** (`index.html`) ohne Abhängigkeiten, Build-Schritte oder Server. Sie läuft im Browser, auch auf dem iPad.
+
+## Aufbau jeder Station
+
+1. **Entdecken:** Experiment, Simulation oder geführte Fragen, optional mit Erklärvideo (YouTube).
+2. **Regel formulieren:** Lückentext oder Auswahlfragen mit direkter Rückmeldung.
+3. **Merkheft-Eintrag:** gelb markierter Kasten mit Beispiel, der ins Merkheft abgeschrieben wird (Bestätigung per Häkchen).
+4. **Üben:** drei Niveaus (leicht, standard, plus) mit zufällig erzeugten Aufgaben, Tipps und Lösungsweg. Eine Aufgabe zählt nur, wenn sie ohne angezeigten Lösungsweg gelöst wird (Auswahlaufgaben im 1. Versuch, Eingabeaufgaben spätestens im 2. Versuch).
+5. **Exit-Ticket:** drei Fragen aus einem Fragen-Pool in zufälliger Reihenfolge, je ein Versuch. Ab 2 von 3 richtig erscheint eine Check-in-Karte mit Datum, geübtem Niveau und Kontrollcode. Danach wird die nächste Station freigeschaltet.
+
+**Eingaben:**
+- Wahrscheinlichkeiten und relative Häufigkeiten dürfen als Bruch (`1/6`), Dezimalzahl (`0,17`) oder in Prozent (`16,7 %`) eingegeben werden. Toleranz ±0,005, d. h. zwei Nachkommastellen bzw. Prozent auf ganze Zahlen genügen. Eine Zahl über 1 ohne Prozentzeichen (z. B. `50`) wird nicht gewertet, sondern mit einem Hinweis zurückgegeben.
+- Ereignisse und Ergebnisräume werden als Menge eingegeben, indem man die Ergebnisse antippt. Das unmögliche Ereignis entsteht, wenn man keins antippt.
+
+Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen, Drucken oder als PDF sichern.
+
+## Stationen
+
+| Nr. | Station | Kompetenzerwartung (LehrplanPLUS M9 II/III, LB 7) | Stand |
+|---|---|---|---|
+| 1 | Zufallsexperimente und Häufigkeiten: digitaler Würfel mit Strichliste, absolute und relative Häufigkeit | Wiederholung aus M8 (II/III), LB 6 | in Prüfung |
+| 2 | Das Gesetz der großen Zahlen: Simulation (Reißnagel, Kronkorken, Legostein, Münze, Würfel) mit Verlaufsdiagramm, optional eigene Versuchsreihe eintragen, Lückentext | empirisches Gesetz der großen Zahlen beschreiben | in Prüfung |
+| 3 | Der Ergebnisraum Ω | Ergebnisraum bilden | in Prüfung |
+| 4 | Ereignis und Gegenereignis als Teilmengen, unmögliches und sicheres Ereignis | Ereignisse und Gegenereignisse als Teilmengen darstellen | in Prüfung |
+| 5 | Wahrscheinlichkeit nach Laplace, P(Ē) = 1 − P(E), Abgrenzung von „Chance 1 zu 5“ und „fifty-fifty“ | Laplace-Wahrscheinlichkeit benutzen und abgrenzen; Wahrscheinlichkeiten berechnen | in Prüfung |
+| 6 | Schätzen, begründen, vergleichen: Glücksräder (erst schätzen, dann rechnen), Kreise aus Schnüren, Schweinewürfeln | Wahrscheinlichkeiten abschätzen, begründen und mit der Berechnung vergleichen | in Prüfung |
+| 7 | Abschluss-Check | alle | in Prüfung |
+| Z | Zusatz: Baumdiagramm und Pfadregeln (zweimal ziehen mit und ohne Zurücklegen) | **Ausblick auf M10 (II/III), LB 5** – nicht Teil von M9 | in Prüfung |
+
+**Abschluss-Check (Station 7):** 12 zufällig erzeugte Aufgaben aus den Stationen 1–6 mit insgesamt 16 Punkten (je 1 oder 2 Punkte), ein Versuch pro Aufgabe. Die Rückmeldung kommt erst in der Auswertung. Bestanden ab 8 Punkten (50 %). Die Auswertung zeigt die Punkte je Station mit Wiederholungsempfehlung und alle Aufgaben mit Lösungsweg. Keine Note.
+
+**Zusatzstation Baumdiagramm:** Mehrstufige Zufallsexperimente, Baumdiagramme mit Pfadwahrscheinlichkeiten und die Pfadregeln stehen laut LehrplanPLUS erst in M10 (II/III), LB 5. Die Station ist deshalb freiwillig. Sie wird nach Station 5 freigeschaltet und zählt nicht für den Abschluss-Check.
+
+## Zusatzaufgaben
+
+Freiwillige Aufgaben (3 je Station, dazu „Gemischte Aufgaben“ und Aufgaben zur Zusatzstation), jeweils mit Niveau (🟢 leicht, 🟡 standard, 🔴 plus). Tipp und Lösung lassen sich getrennt aufklappen. Es gibt keine automatische Prüfung. Über den Button „🧩 Zusatzaufgaben“ im Kopf lassen sich alle Aufgaben der freigeschalteten Stationen drucken, wahlweise mit Tipps und Lösungen.
+
+## Simulationen und Modellwerte
+
+Reißnagel, Kronkorken, Legostein und das Schwein beim Schweinewürfeln sind unregelmäßige Zufallsgeräte. Die Simulation verwendet dafür **angenommene Modellwerte**. Die Seite weist darauf hin, dass echte Gegenstände andere Werte liefern können.
+
+| Gerät | Modellwerte |
+|---|---|
+| Reißnagel | Rücken 0,6 · Seite 0,4 |
+| Kronkorken | Rücken 0,38 · Kante 0,62 |
+| Legostein 2 × 4 | 1 (Noppen oben) 0,35 · 2 (Noppen unten) 0,05 · 3, 4 (lange Seiten) je 0,27 · 5, 6 (kurze Seiten) je 0,03 |
+| Schwein | Seite 0,65 · Rücken 0,22 · auf den Beinen 0,09 · Schnauze 0,03 · Backe 0,01 |
+| Kreise aus Schnüren | ein großer Kreis ⅔ · zwei kleine Kreise ⅓ (exakt) |
+
+Die Werte stehen im Skript unter `GERAETE` und `SCHWEIN` und lassen sich dort an eigene Klassendaten anpassen.
+
+## Herkunft der Ideen
+
+Die Stationen greifen Ideen aus Materialien eines Projekttags „Daten & Zufall“ (Mathe 9) auf: Versuchsreihen mit Kronkorken, Reißnagel und Legostein, Lückentext zum Gesetz der großen Zahlen, Kreise aus Schnüren (nach Beutelspacher), Schweinewürfeln und Baumdiagramm-Faltblatt. Dabei wurden zwei fachliche Ungenauigkeiten der Vorlagen bewusst korrigiert:
+- **Ereignis** ist eine Teilmenge des Ergebnisraums, nicht „ein möglicher Ausgang“. Der mögliche Ausgang heißt **Ergebnis**.
+- Bei der Glücksrad-Zuordnung muss die Summe der Wahrscheinlichkeiten 100 % ergeben.
+
+Alle Aufgaben, Merkkästen und Texte sind eigene Formulierungen. Es sind keine Inhalte aus Schulbüchern, Arbeitsheften oder Leistungsnachweisen übernommen.
+
+### Noch offen
+
+- [ ] **Prüfung und Freigabe** aller Stationen (fachliche Richtigkeit, Lehrplanbezug, Niveau der Aufgaben)
+- [ ] **Erklärvideos:** In `VIDEOS` sind bisher nur Suchbegriffe eingetragen. Ohne Video-ID erscheint ein Button zur YouTube-Suche.
+- [ ] **Modellwerte** für Kronkorken, Legostein und Schwein mit echten Klassendaten abgleichen
+- [ ] Regressionstests (wie im Lernpfad „Rechtwinklige Dreiecke“) ergänzen
+
+## Nutzung
+
+**Lokal:** `index.html` im Browser öffnen.
+
+**Über GitHub Pages:** im Repository unter *Settings → Pages* den Branch `main` und den Ordner `/ (root)` auswählen. Die Seite ist danach unter `https://<benutzername>.github.io/Lernpfad-Daten-und-Zufall/` erreichbar.
+
+**Lehrkraft-Ansicht:** Mit `?lehrer=1` an der Adresse (`…/index.html?lehrer=1`) sind alle Stationen freigeschaltet. Auf der Übersicht steht dann eine Tabelle mit den gültigen Kontrollcodes je Station und Punktzahl für ein wählbares Datum (für den Abschluss-Check je Punktzahl von 8 bis 16).
+
+**Geteilte iPads:** Auf der Übersicht gibt es den Button „Fortschritt zurücksetzen“ (mit Sicherheitsabfrage). Er löscht alle gespeicherten Daten auf dem Gerät.
+
+**Fortsetzen:** Erledigte Schritte einer Station werden gespeichert. Nach dem Neuladen geht es beim nächsten offenen Schritt weiter.
+
+## Erklärvideos einbinden
+
+Ganz oben im Skript steht die Konfiguration `VIDEOS`. Pro Station kann eine YouTube-Video-ID eingetragen werden. Das Video wird dann datenschutzfreundlich (`youtube-nocookie.com`) eingebettet.
+
+```js
+const VIDEOS={
+  s1:{videoId:'XXXXXXXXXXX',query:'absolute und relative Häufigkeit'},
+  // s2 bis s6 und s8 (Zusatzstation) analog
+};
+```
+
+## Datenschutz
+
+- Es werden keine Namen oder Konten abgefragt und keine Daten an einen Server gesendet.
+- Der Fortschritt (Station, erledigte Schritte, geübtes Niveau, Ergebnis, Datum, Kontrollcode) liegt nur im `localStorage` des jeweiligen Browsers und lässt sich auf der Übersicht löschen.
+- Der Kontrollcode auf der Check-in-Karte ist ein Plausibilitätscheck, kein Manipulationsschutz.
+- Externe Inhalte werden nur beim Klick auf den YouTube-Link oder bei eingetragener Video-ID geladen.
+
+## Technik
+
+- Reines HTML, CSS und JavaScript in einer Datei, keine Bibliotheken.
+- Aufbau und Bausteine (Übungen, Exit-Ticket, Abschluss-Check, Merkheft, Kontrollcodes) wie im Lernpfad „Rechtwinklige Dreiecke“.
+- Aufgaben werden im Browser zufällig erzeugt, Lösungswege werden aus denselben Werten berechnet.
+- Glücksräder, Urnen, Baumdiagramme und Verlaufsdiagramme sind SVG und werden im Code erzeugt.
+
+## Schreibweisen
+
+- Mengen in geschweiften Klammern, Elemente mit Strichpunkt getrennt: Ω = {1; 2; 3}; leere Menge { }
+- Gegenereignis mit Strich: Ē
+- Wahrscheinlichkeit P(E), Brüche mit Bruchstrich, Dezimalkomma, Prozent mit Leerzeichen (25 %)
