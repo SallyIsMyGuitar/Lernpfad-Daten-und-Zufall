@@ -97,7 +97,7 @@ Alle Aufgaben, Merkkästen und Texte sind eigene Formulierungen. Es sind keine I
 - [ ] **Prüfung und Freigabe** aller Stationen (fachliche Richtigkeit, Lehrplanbezug, Niveau der Aufgaben)
 - [ ] **Erklärvideos:** In `VIDEOS` sind bisher nur Suchbegriffe eingetragen. Ohne Video-ID erscheint ein Button zur YouTube-Suche.
 - [ ] **Modellwerte** für Kronkorken, Legostein und Schwein mit echten Klassendaten abgleichen
-- [ ] Regressionstests (wie im Lernpfad „Rechtwinklige Dreiecke“) ergänzen
+- [x] Regressionstests (siehe „Entwicklung und Tests“)
 
 ## Wahlpflichtfächergruppe
 
@@ -111,7 +111,7 @@ Alle Aufgaben, Merkkästen und Texte sind eigene Formulierungen. Es sind keine I
 
 **Lokal:** `index.html` im Browser öffnen.
 
-**Über GitHub Pages:** im Repository unter *Settings → Pages* den Branch `main` und den Ordner `/ (root)` auswählen. Die Seite ist danach unter `https://<benutzername>.github.io/Lernpfad-Daten-und-Zufall/` erreichbar.
+**Über GitHub Pages:** Die Seite wird mit dem Workflow `.github/workflows/pages.yml` veröffentlicht. Dafür muss im Repository unter *Settings → Pages → Build and deployment* die Quelle **„GitHub Actions“** eingestellt sein (nicht „Deploy from a branch“). Bei jedem Push auf `main` laufen zuerst die Tests. Nur wenn sie grün sind, wird `index.html` veröffentlicht. Bei Pull Requests laufen nur die Tests. Die Seite ist danach unter `https://<benutzername>.github.io/Lernpfad-Daten-und-Zufall/` erreichbar.
 
 **Lehrkraft-Ansicht:** Mit `?lehrer=1` an der Adresse (`…/index.html?lehrer=1`) sind alle Stationen freigeschaltet. Nur genau der Wert `1` schaltet frei, `?lehrer=0` oder `?lehrer` nicht. Die Ansicht ist in der Kopfzeile gelb als „Lehrkraft-Ansicht“ gekennzeichnet. Auf der Übersicht steht eine Tabelle mit den gültigen Kontrollcodes je Station und Punktzahl für ein wählbares Datum (für den Abschluss-Check je Punktzahl von 8 bis 16).
 
@@ -156,6 +156,33 @@ const VIDEOS={
 - Aufbau und Bausteine (Übungen, Exit-Ticket, Abschluss-Check, Merkheft, Kontrollcodes) wie im Lernpfad „Rechtwinklige Dreiecke“.
 - Aufgaben werden im Browser zufällig erzeugt, Lösungswege werden aus denselben Werten berechnet.
 - Glücksräder, Urnen, Baumdiagramme und Verlaufsdiagramme sind SVG und werden im Code erzeugt.
+
+## Entwicklung und Tests
+
+Der Lernpfad bleibt **eine einzige Datei** (`index.html`) ohne Build-Schritt. Sie funktioniert weiterhin offline, auch als lokal geöffnete Datei. `package.json` und `tests/` werden nur für die automatischen Tests gebraucht, nicht zum Benutzen.
+
+**Tests lokal ausführen** (Node.js ab Version 20):
+
+```bash
+npm ci
+npx playwright install chromium   # einmalig
+npm test
+```
+
+Die Tests öffnen `index.html` in Chromium (Playwright) und verwenden den eingebauten Testläufer von Node.js (`node --test`). Zufallsaufgaben werden mit festem Startwert erzeugt und sind deshalb reproduzierbar.
+
+| Datei | Inhalt |
+|---|---|
+| `tests/mathematik.test.js` | Bewertung von Wahrscheinlichkeiten (Bruch, Dezimalzahl, Prozent, Grenzwerte), alle 22 Aufgabengeneratoren mit je 1000 Varianten, Auswahlaufgaben ohne Dubletten, Mengen, Baumdiagramme, eigene Versuchsreihe |
+| `tests/speicherung.test.js` | Fortschritt mit mehreren Tabs, Synchronisation, Zurücksetzen, Speicherfehler, alte Speicherstände, Eingabesicherheit, Lehrkraftansicht, Kontrollcodes |
+| `tests/exit-ticket.test.js` | Bestehensgrenze, Check-in-Karte, Freischaltung, Wiederholung mit neuen Fragen |
+| `tests/abschluss.test.js` | 12 Aufgaben / 16 Punkte / ab 8 bestanden, feste Aufgabentypen je Position, Varianten, Punktvergabe, Auswertung |
+| `tests/mobil.test.js` | alle Stationen bei 320, 390, 768, 1024 und 1440 px ohne horizontales Scrollen |
+| `tests/barrierefreiheit.test.js` | Beschriftungen, `aria-pressed`, Fokus, Muster und Textbeschreibungen, reduzierte Bewegung, Fortschrittsanzeige |
+
+**Automatisch:** GitHub Actions führt die Tests bei jedem Pull Request und vor jeder Veröffentlichung aus (siehe „Nutzung“).
+
+**Typischer Ablauf für eine Änderung:** `index.html` bearbeiten → `npm test` → Pull Request → Tests in GitHub Actions grün → mergen → automatische Veröffentlichung.
 
 ## Schreibweisen
 

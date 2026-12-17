@@ -1,26 +1,42 @@
-# Veröffentlicht den Lernpfad über GitHub Pages.
-# Ersetzt den automatischen Workflow "pages build and deployment",
-# der noch actions/upload-artifact@v4 (Node.js 20) verwendet.
+# Testet den Lernpfad und veröffentlicht ihn danach über GitHub Pages.
+# - Bei Pull Requests laufen nur die Tests.
+# - Bei Pushes auf main wird erst getestet, veröffentlicht wird nur bei grünen Tests.
 # Voraussetzung: Settings → Pages → Source = "GitHub Actions".
-name: Pages
+name: Tests und Pages
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Abhängigkeiten installieren
+        run: npm ci
+      - name: Chromium für Playwright installieren
+        run: npx playwright install --with-deps chromium
+      - name: Tests
+        run: npm test
+
+  build:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v6
@@ -36,6 +52,12 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
