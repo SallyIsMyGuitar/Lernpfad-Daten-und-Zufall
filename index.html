@@ -316,11 +316,13 @@ const LS=(()=>{try{const k=KEY+'-test';localStorage.setItem(k,'1');localStorage.
 const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'?v:{};}catch(e){return {};}};
 let state=LS?load():{};
 /* Schema-Version des Speicherstands. Bei Änderungen an den Schritten einer Station werden vorhandene Fortschritte hier umgerechnet.
-   v1 → v2: Station 5 hat nach „Die Formel entdecken“ (Index 1) den neuen Schritt „Felder, Kugeln und Ergebnisse“. */
+   v1 → v2: Station 5 hat nach „Die Formel entdecken“ (Index 1) den neuen Schritt „Felder, Kugeln und Ergebnisse“,
+            Station 8 nach „Die Pfadregeln“ (Index 1) den Schritt „Mit oder ohne Zurücklegen?“. */
 const SCHEMA=2;
 function migrate(s){
   const v=+s.v||1;
   if(v<2&&s.prog&&s.prog[5]>=2)s.prog[5]++;
+  if(v<2&&s.prog&&s.prog[8]>=2)s.prog[8]++; // Station 8: neuer Schritt „Mit oder ohne Zurücklegen?“
   s.v=SCHEMA;
 }
 // Generation: ändert sich beim Zurücksetzen. Ein anderer Tab mit veralteter Ansicht schreibt dann nicht mehr, sondern lädt neu.
@@ -412,20 +414,24 @@ function sf(x,y,v){
 function treeSvg(o){
   const A=o.a||'R',B=o.b||'B',cA=o.ca||COL.rot,cB=o.cb||COL.blau;
   const P0=[22,140],P1=[[150,70],[150,210]],P2=[[300,25],[300,115],[300,165],[300,255]];
-  const line=(p,q)=>`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#111" stroke-width="1.6"/>`;
+  // Nullpfade (Wahrscheinlichkeit 0): gestrichelt und grau, am Ende „unmöglich“
+  const isZero=v=>Array.isArray(v)&&v[0]===0;
+  const line=(p,q,z)=>`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${z?'#9aa3b2':'#111'}" stroke-width="1.6"${z?' stroke-dasharray="5 4"':''}/>`;
+  const zp=i=>!!o.p&&isZero(o.p[i]),zq=i=>!!o.q&&(isZero(o.q[i<2?0:1][i%2])||zp(i<2?0:1));
   const node=(p,l,c)=>`<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="${c}" stroke="#111"/><text x="${p[0]}" y="${p[1]+5}" font-size="14" text-anchor="middle" font-weight="700" fill="#fff">${l}</text>`;
   const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
-  let s=line(P0,P1[0])+line(P0,P1[1]);
-  P2.forEach((p,i)=>{s+=line(P1[i<2?0:1],p);});
+  let s=line(P0,P1[0],zp(0))+line(P0,P1[1],zp(1));
+  P2.forEach((p,i)=>{s+=line(P1[i<2?0:1],p,zq(i));});
   s+=sf(...mid(P0,P1[0]),o.p&&o.p[0])+sf(...mid(P0,P1[1]),o.p&&o.p[1]);
   P2.forEach((p,i)=>{const par=P1[i<2?0:1],v=o.q&&o.q[i<2?0:1][i%2];s+=sf(...mid(par,p),v);});
   s+=`<circle cx="${P0[0]}" cy="${P0[1]}" r="5" fill="#111"/>`;
   s+=node(P1[0],A,cA)+node(P1[1],B,cB);
   const lab=[[A,A],[A,B],[B,A],[B,B]];
-  P2.forEach((p,i)=>{s+=node(p,lab[i][1],lab[i][1]===A?cA:cB);s+=`<text x="${p[0]+24}" y="${p[1]+5}" font-size="15" fill="#111">${lab[i][0]}${lab[i][1]}${o.ends&&o.ends[i]?' '+o.ends[i]:''}</text>`;});
+  P2.forEach((p,i)=>{s+=node(p,lab[i][1],lab[i][1]===A?cA:cB);s+=`<text x="${p[0]+24}" y="${p[1]+5}" font-size="15" fill="${zq(i)?'#6b7280':'#111'}">${lab[i][0]}${lab[i][1]}${o.ends&&o.ends[i]?' '+o.ends[i]:''}${zq(i)?' (unmöglich)':''}</text>`;});
   const t=v=>v==null?'':typeof v==='string'?v:v[0]===0?'0':`${v[0]}/${v[1]}`;
   const desc=o.p?`Baumdiagramm mit zwei Stufen. 1. Stufe: ${A} ${t(o.p[0])}, ${B} ${t(o.p[1])}. 2. Stufe nach ${A}: ${A} ${t(o.q[0][0])}, ${B} ${t(o.q[0][1])}; nach ${B}: ${A} ${t(o.q[1][0])}, ${B} ${t(o.q[1][1])}.`:'Baumdiagramm mit zwei Stufen';
-  return `<svg class="fig" viewBox="0 0 400 280" width="400" role="img" aria-label="${esc(desc)}">${s}</svg>`;
+  const nulls=[0,1,2,3].filter(zq).map(i=>lab[i].join(''));
+  return `<svg class="fig" viewBox="0 0 440 280" width="440" role="img" aria-label="${esc(desc+(nulls.length?` Unmöglicher Pfad: ${nulls.join(', ')}.`:''))}">${s}</svg>`;
 }
 
 /* ====== Merkkästen (Hefteinträge) ====== */
@@ -479,7 +485,8 @@ P(E) = ${fr(2,6)} = ${fr(1,3)} ≈ 33,3 % &nbsp;·&nbsp; P(${EB}) = 1 − ${fr(1
 <div class="mh">Wahrscheinlichkeiten schätzen und vergleichen</div>
 <p><b>1. Schätzen und begründen:</b> z. B. mit der Größe der Felder, der Anzahl der Kugeln oder der Form des Zufallsgeräts.</p>
 <p><b>2. Bestimmen:</b> Bei einem Laplace-Experiment <b>berechnen</b>. Sonst mit einer <b>langen Versuchsreihe</b> einen Schätzwert ermitteln (Gesetz der großen Zahlen).</p>
-<p><b>3. Vergleichen:</b> Liegt die Schätzung nahe am bestimmten Wert? Woran lag eine Abweichung?</p>
+<p><b>3. Vergleichen:</b> Liegt die Schätzung nahe am bestimmten Wert? Die Abweichung gibt man in <b>Prozentpunkten</b> an (z. B. 30 % statt 25 %: 5 Prozentpunkte). Woran lag sie?</p>
+<p><b>Modell und Beobachtung unterscheiden:</b> Ein Modellwert (berechnet oder angenommen) beschreibt, was man auf lange Sicht erwartet. Eine einzelne Versuchsreihe kann davon abweichen.</p>
 <div class="ex"><b>Glücksrad:</b> Ein Feld mit dem Mittelpunktswinkel 90° ist ein Viertel des Kreises. Man kann das Rad in 4 gleich große Felder zerlegen.<br>
 P(Feld) = ${fr('90°','360°')} = ${fr(1,4)} = 25 %</div>`},
 8:{title:'Baumdiagramm und Pfadregeln (Ausblick)',html:`
@@ -1192,85 +1199,137 @@ function s6standard(v){ // v: 0 = P am Winkel-Glücksrad, 1 = erwartete Anzahl
   return {kind:'num',answer:e,prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Das Glücksrad wird ${N}-mal gedreht. Wie oft erwartest du ungefähr „${c}“?`,
     hints:[`Berechne zuerst P(${c}) = ${a}° : 360°.`,`Erwartung = P(${c}) · ${N}`],solution:`<div>P(${c}) = ${fr(a,360)} = ${fracText(a,360)}</div><div>${fracText(a,360)} · ${N} = <b>${fmt(e,1)}</b></div><div class="muted">Man erwartet ungefähr ${fmt(e,1)}-mal ${c}; das tatsächliche Ergebnis schwankt.</div>`};
 }
+// Vergleich zweier Urnen (rote Kugeln): eigener Lösungssatz bei gleichen Anteilen (z. B. 3/6 und 4/8)
+function urnVergleich(r1,n1,r2,n2){
+  const eq=r1*n2===r2*n1,A=r1*n2>r2*n1;
+  const opts=eq?['bei beiden gleich','bei Urne A','bei Urne B']:A?['bei Urne A','bei Urne B','bei beiden gleich']:['bei Urne B','bei Urne A','bei beiden gleich'];
+  const solution=`<div>A: P(rot) = ${fr(r1,n1)} ≈ ${pct(r1/n1)} · B: P(rot) = ${fr(r2,n2)} ≈ ${pct(r2/n2)}</div>${eq?`<div>Bei <b>beiden Urnen</b> ist die Wahrscheinlichkeit gleich groß, weil die Anteile der roten Kugeln übereinstimmen: ${fr(r1,n1)} = ${fr(r2,n2)} = ${fracText(r1,n1)}.</div>`:`<div><b>${opts[0][0].toUpperCase()+opts[0].slice(1)}</b> ist die Wahrscheinlichkeit größer, weil der Anteil der roten Kugeln größer ist.</div>`}`;
+  return {eq,opts,solution};
+}
 function s6plus(){
   let r1,n1,r2,n2;do{n1=rint(4,10);r1=rint(1,n1-1);n2=rint(4,12);r2=rint(1,n2-1);}while(n1===n2||(Math.abs(r1/n1-r2/n2)>.15)||(Math.abs(r1/n1-r2/n2)<1e-9&&rand()<.7));
-  const eq=Math.abs(r1/n1-r2/n2)<1e-9,A=r1/n1>r2/n2;
-  const opts=eq?['bei beiden gleich','bei Urne A','bei Urne B']:A?['bei Urne A','bei Urne B','bei beiden gleich']:['bei Urne B','bei Urne A','bei beiden gleich'];
+  const U=urnVergleich(r1,n1,r2,n2);
   return {kind:'mc',prompt:`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><div style="text-align:center"><b>Urne A</b>${urnSvg([['rot',r1],['blau',n1-r1]])}</div><div style="text-align:center"><b>Urne B</b>${urnSvg([['rot',r2],['blau',n2-r2]])}</div></div>`,
-    question:`Urne A: ${r1} rote und ${n1-r1} blaue Kugeln. Urne B: ${r2} rote und ${n2-r2} blaue Kugeln. Schätze zuerst, dann rechne: Bei welcher Urne ist es wahrscheinlicher, eine rote Kugel zu ziehen?`,options:opts,correct:0,
-    hints:['Nicht die Anzahl der roten Kugeln entscheidet, sondern ihr Anteil.','Berechne P(rot) für beide Urnen und vergleiche.'],
-    solution:`<div>A: P(rot) = ${fr(r1,n1)} ≈ ${pct(r1/n1)} · B: P(rot) = ${fr(r2,n2)} ≈ ${pct(r2/n2)}</div>${eq?`<div>Bei <b>beiden Urnen</b> ist die Wahrscheinlichkeit gleich groß, weil die Anteile der roten Kugeln übereinstimmen: ${fr(r1,n1)} = ${fr(r2,n2)} = ${fracText(r1,n1)}.</div>`:`<div><b>${opts[0][0].toUpperCase()+opts[0].slice(1)}</b> ist die Wahrscheinlichkeit größer, weil der Anteil der roten Kugeln größer ist.</div>`}`};
+    question:`Urne A: ${r1} rote und ${n1-r1} blaue Kugeln. Urne B: ${r2} rote und ${n2-r2} blaue Kugeln. Schätze zuerst, dann rechne: Bei welcher Urne ist es wahrscheinlicher, eine rote Kugel zu ziehen?`,options:U.opts,correct:0,
+    hints:['Nicht die Anzahl der roten Kugeln entscheidet, sondern ihr Anteil.','Berechne P(rot) für beide Urnen und vergleiche.'],solution:U.solution};
 }
-// Schätzen am Glücksrad
+// Schätzen am Glücksrad: 1. schätzen (unbenotet) → 2. begründen (Vergleich mit Viertel- und Halbkreis) → 3. rechnen → 4. vergleichen.
+// Winkel erscheinen erst nach der Schätzung. Abweichung in Prozentpunkten mit derselben Genauigkeit wie der berechnete Wert (1 Nachkommastelle).
+const BENCH=[{t:'kleiner als ein Viertelkreis',f:v=>v<.25-EPS},{t:'genau ein Viertelkreis',f:v=>Math.abs(v-.25)<EPS},{t:'größer als ein Viertelkreis, aber kleiner als ein Halbkreis',f:v=>v>.25+EPS&&v<.5-EPS},{t:'genau ein Halbkreis',f:v=>Math.abs(v-.5)<EPS},{t:'größer als ein Halbkreis',f:v=>v>.5+EPS}];
+function estDiff(est,v){const d=Math.round(Math.abs(est-v*100)*10)/10;return {d,text:`${nf(d,1)} Prozentpunkte`,urteil:d<=5?'Sehr gut geschätzt!':d<=15?'Ganz ordentlich. Woran hättest du die Größe besser erkennen können?':'Deine Schätzung lag deutlich daneben. Tipp: Vergleiche die Felder mit einem halben oder einem viertel Kreis.'};}
 function estimateWheel(body,done){
   const rounds=[(()=>{const w=equalWheel(),i=rint(0,w.cols.length-1);return {w,c:w.cols[i],g:w.cnt[i],m:w.n,deg:false};})(),(()=>{const w=angWheel(),i=rint(0,w.cols.length-1);return {w,c:w.cols[i],g:w.ang[i],m:360,deg:true};})()];
   let ri=0;const area=h('div');body.append(area);
   function round(){
     if(ri>=rounds.length){done();return;}
-    const R=rounds[ri++],box=h('div',{class:'q'});area.append(box);
-    box.append(h('p',{class:'qt'},`Glücksrad ${ri}: Wie groß ist P(${R.c})?`),h('div',{html:wheelSvg(R.w.secs,{deg:R.deg})+wheelLegend(R.w.cols)}));
+    const R=rounds[ri++],box=h('div',{class:'q'}),v=R.g/R.m;area.append(box);
+    const pic=h('div',{html:wheelSvg(R.w.secs)+wheelLegend(R.w.cols)});
+    box.append(h('p',{class:'qt'},`Glücksrad ${ri}: Wie groß ist P(${R.c})?`),pic);
     const out=h('output',{},'50 %'),sl=h('input',{type:'range',min:0,max:100,step:1,value:50,'aria-label':`Schätzung für P(${R.c}) in Prozent`});sl.addEventListener('input',()=>{out.textContent=sl.value+' %';});
     const fix=h('button',{class:'btn',type:'button'},'Schätzung festlegen');
-    box.append(h('label',{},'1. Schätze: P(',R.c,') ≈ ',out),sl,fix);
+    box.append(h('label',{},'1. Schätze (wird nicht bewertet): P(',R.c,') ≈ ',out),sl,fix);
     fix.addEventListener('click',()=>{fix.disabled=true;sl.disabled=true;const est=+sl.value;
-      inQ(box,{kind:'prob',q:`2. Berechne jetzt P(${R.c}).${R.deg?' Die Winkel stehen in den Feldern.':' Alle Felder sind gleich groß.'}`,answer:R.g/R.m,hint:R.deg?'P = Winkel : 360°':'P = Anzahl der Felder dieser Farbe : Anzahl aller Felder'},()=>{
-        const v=R.g/R.m,diff=Math.round(Math.abs(est-v*100));
-        box.append(h('div',{class:'info',html:`<b>3. Vergleich:</b> Deine Schätzung: ${est} % · berechnet: ${pct(v)}. Abweichung: ${diff} Prozentpunkte. ${diff<=5?'Sehr gut geschätzt!':diff<=15?'Ganz ordentlich – woran hättest du die Größe besser erkennen können?':'Deine Schätzung lag deutlich daneben. Tipp: Vergleiche die Felder mit einem halben oder einem viertel Kreis.'}`}));
-        nextBtn(box,ri<rounds.length?'Nächstes Glücksrad →':'Weiter →',round);});
+      const ok=BENCH.findIndex(b=>b.f(v)),opts=[ok,...shuffle(BENCH.map((_,k)=>k).filter(k=>k!==ok&&(k%2===0||Math.abs(k-ok)===1))).slice(0,2)];
+      mc(box,{q:`2. Begründe: Zusammen sind die ${adj(R.c)}n Felder …`,options:opts.map(k=>BENCH[k].t),correct:0,hint:'Stell dir einen Viertelkreis (ein Tortenstück mit rechtem Winkel) und einen Halbkreis vor.',
+        explain:R.deg?'':`Es sind ${R.g} von ${R.m} gleich großen Feldern.`},()=>{
+        if(R.deg)pic.innerHTML=wheelSvg(R.w.secs,{deg:true})+wheelLegend(R.w.cols);
+        inQ(box,{kind:'prob',q:`3. Berechne jetzt P(${R.c}).${R.deg?' Jetzt siehst du die Mittelpunktswinkel in den Feldern.':' Alle Felder sind gleich groß.'}`,answer:v,hint:R.deg?'P = Winkel : 360°':'P = Anzahl der Felder dieser Farbe : Anzahl aller Felder'},()=>{
+          const D=estDiff(est,v);
+          box.append(h('div',{class:'info',html:`<b>4. Vergleich:</b> Deine Schätzung: ${est} % · berechnet: ${pct(v)}. Abweichung: ${D.text}. ${D.urteil}`}));
+          nextBtn(box,ri<rounds.length?'Nächstes Glücksrad →':'Weiter →',round);});});
     });
   }
   round();
 }
-// Kreise aus Schnüren (nach Beutelspacher)
+// Kreise aus Schnüren (nach Beutelspacher): Person 1 hält ein Ende fest, ausgelost wird eines der drei übrigen Enden als Partner.
+// Partner 0 = anderes Ende derselben Schnur → zwei kleine Kreise; Partner 1 oder 2 → ein großer Kreis. Modell: P(großer Kreis) = 2/3.
+function schnurWurf(){return rint(0,2)===0?0:1;} // 1 = großer Kreis
+// Rückmeldung aus dem ausgewerteten Datenstand (big = große Kreise, n = Versuche, guess = Schätzung 0/1/2)
+function schnurFeedback(big,n,guess){
+  const small=n-big,pb=big/n;
+  const daten=big>small?`In deinen ${n} Versuchen entstand <b>häufiger ein großer Kreis</b> (${big}-mal, ${pct(pb)}) als zwei kleine Kreise (${small}-mal).`
+    :big<small?`In deinen ${n} Versuchen entstanden <b>häufiger zwei kleine Kreise</b> (${small}-mal) als ein großer Kreis (${big}-mal, ${pct(pb)}). Das ist bei dieser Anzahl von Versuchen eher selten, aber möglich.`
+    :`In deinen ${n} Versuchen entstanden <b>beide gleich oft</b> (je ${big}-mal).`;
+  const passt=[big>small,big<small,big===small][guess];
+  const sch=['ein großer Kreis häufiger','zwei kleine Kreise häufiger','beides gleich häufig'][guess];
+  return `${daten} Deine Schätzung war: <b>${sch}</b>. ${passt?'Sie passt zu deinen Daten.':'Sie passt nicht zu deinen Daten.'} Ob sie auch zum Modell passt, klärt die Rechnung.`;
+}
 function schnurExp(body,done){
-  body.append(h('div',{class:'info',html:'<b>Das Experiment:</b> Person 1 nimmt zwei gleich lange Schnüre, knickt sie in der Mitte und hält die Knickstellen verdeckt in der Faust. Man sieht nur die <b>vier Enden</b>. Person 2 wählt zufällig zwei Enden aus und verknotet sie. Dann werden die beiden übrigen Enden verknotet. Es entsteht entweder <b>ein großer Kreis</b> oder es entstehen <b>zwei kleine Kreise</b>.'}));
-  const q1=h('div',{class:'q'},h('p',{class:'qt'},'1. Schätze: Was passiert häufiger?'));const list=h('div',{class:'opts'});let guess=null;
-  ['Ein großer Kreis entsteht häufiger.','Zwei kleine Kreise entstehen häufiger.','Beides ist gleich häufig.'].forEach((t,i)=>{const b=h('button',{class:'opt',type:'button'},t);b.addEventListener('click',()=>{if(guess!=null)return;guess=i;b.classList.add('sel');[...list.children].forEach(x=>x.disabled=true);step2();});list.append(b);});
+  body.append(h('div',{class:'info',html:'<b>Das Experiment:</b> Person 1 nimmt zwei gleich lange Schnüre, knickt sie in der Mitte und hält die Knickstellen verdeckt in der Faust. Man sieht nur die <b>vier Enden</b>. Person 2 nimmt ein Ende und knotet es mit einem <b>zufällig ausgelosten</b> der drei anderen Enden zusammen. Dann werden die beiden übrigen Enden verknotet. Es entsteht entweder <b>ein großer Kreis</b> oder es entstehen <b>zwei kleine Kreise</b>.'}));
+  const q1=h('div',{class:'q'},h('p',{class:'qt'},'1. Schätze: Was passiert häufiger? (wird nicht bewertet)'));const list=h('div',{class:'opts'});let guess=null;
+  ['Ein großer Kreis entsteht häufiger.','Zwei kleine Kreise entstehen häufiger.','Beides ist gleich häufig.'].forEach((t,i)=>{const b=h('button',{class:'opt',type:'button'},t);b.addEventListener('click',()=>{if(guess!=null)return;guess=i;b.classList.add('sel');b.setAttribute('aria-pressed','true');[...list.children].forEach(x=>x.disabled=true);step2();});list.append(b);});
   q1.append(list);body.append(q1);
   function step2(){
-    let big=0,n=0;const res=h('div');
+    let big=0,n=0,cmp=null,calc=false;const res=h('div');
     const sim=h('button',{class:'btn',type:'button'},'50-mal verknoten (Simulation)');
-    sim.addEventListener('click',()=>{for(let i=0;i<50;i++){n++;if(rand()<2/3)big++;}
-      res.innerHTML=`<table class="t"><tr><th></th><th>ein großer Kreis</th><th>zwei kleine Kreise</th><th>gesamt</th></tr><tr><td>absolute Häufigkeit</td><td>${big}</td><td>${n-big}</td><td>${n}</td></tr><tr><td>relative Häufigkeit</td><td>${pct(big/n)}</td><td>${pct((n-big)/n)}</td><td>100 %</td></tr></table>`;
+    const render=()=>{res.innerHTML=`<table class="t"><tr><th></th><th>ein großer Kreis</th><th>zwei kleine Kreise</th><th>gesamt</th></tr><tr><td>absolute Häufigkeit</td><td>${big}</td><td>${n-big}</td><td>${n}</td></tr><tr><td>relative Häufigkeit</td><td>${pct(big/n)}</td><td>${pct((n-big)/n)}</td><td>100 %</td></tr></table>`;
+      if(cmp)cmp.innerHTML=schnurFeedback(big,n,guess)+(calc?` <br><b>Modell:</b> P(großer Kreis) = ${fr(2,3)} ≈ 66,7 %. Deine relative Häufigkeit: ${pct(big/n)}, Abweichung ${nf(Math.round(Math.abs(big/n-2/3)*1000)/10,1)} Prozentpunkte. Mit weiteren Versuchen schwankt sie in der Regel weniger.`:'');};
+    sim.addEventListener('click',()=>{for(let i=0;i<50;i++){n++;big+=schnurWurf();}render();
       if(n>=200&&!q3.parentNode){body.append(q3);step3();}});
     const q3=h('div');
-    body.append(h('div',{class:'q'},h('p',{class:'qt'},'2. Simuliere das Experiment mindestens 200-mal (also viermal klicken). Wie bei der ganzen Klasse, die es oft wiederholt.'),sim,res));
+    body.append(h('div',{class:'q'},h('p',{class:'qt'},'2. Simuliere das Experiment mindestens 200-mal (also viermal klicken). Du kannst danach weiter simulieren.'),sim,res));
     function step3(){
-      q3.append(h('div',{class:'info',html:`Deine Schätzung war: <b>${['ein großer Kreis häufiger','zwei kleine Kreise häufiger','beides gleich häufig'][guess]}</b>. ${guess===0?'Die Simulation bestätigt das.':'Die Simulation zeigt: Ein großer Kreis entsteht etwa doppelt so oft.'}`}));
+      cmp=h('div',{class:'info','aria-live':'polite'});q3.append(cmp);render();
       guided(q3,[
-        {type:'mc',html:'<p><b>3. Begründe:</b> Person 2 hält ein beliebiges erstes Ende fest. Zum Verknoten bleiben noch drei Enden übrig, jedes ist gleich wahrscheinlich.</p>',q:'Wie viele der drei übrigen Enden gehören zur <b>selben</b> Schnur wie das erste Ende?',options:['1','2','3','0'],hint:'Jede Schnur hat zwei Enden. Eins davon hält Person 2 schon fest.'},
+        {type:'mc',html:'<p><b>3. Begründe:</b> Person 2 hält ein beliebiges erstes Ende fest. Ausgelost wird eines der drei übrigen Enden, jedes ist gleich wahrscheinlich.</p>',q:'Wie viele der drei übrigen Enden gehören zur <b>selben</b> Schnur wie das erste Ende?',options:['1','2','3','0'],hint:'Jede Schnur hat zwei Enden. Eins davon hält Person 2 schon fest.'},
         {type:'mc',q:'Was entsteht, wenn das erste Ende mit dem anderen Ende <b>derselben</b> Schnur verknotet wird?',options:['zwei kleine Kreise','ein großer Kreis'],hint:'Die Schnur wird zu einem Ring geschlossen. Die zweite Schnur bleibt übrig und wird auch zum Ring.'},
-        {type:'prob',q:'4. Berechne P(ein großer Kreis).',answer:2/3,hint:'Günstig sind die Enden der anderen Schnur: 2 von 3.',explain:`P(großer Kreis) = ${fr(2,3)} ≈ 66,7 %, P(zwei kleine Kreise) = ${fr(1,3)}. Das passt zur Simulation.`}
-      ],done);
+        {type:'prob',q:'4. Berechne P(ein großer Kreis).',answer:2/3,hint:'Günstig sind die Enden der anderen Schnur: 2 von 3.',explain:`P(großer Kreis) = ${fr(2,3)} ≈ 66,7 %, P(zwei kleine Kreise) = ${fr(1,3)}. Dieser Modellwert ändert sich nicht, egal wie deine Versuche ausgehen.`}
+      ],()=>{calc=true;render();nextBtn(q3,'Weiter →',done);});
     }
   }
 }
 // Schweinewürfeln
 // Beispielwerte (Annahmen) für das Schwein; echte Schweine können abweichen
 const SCHWEIN={pos:['Seite','Rücken','auf den Beinen','Schnauze','Backe'],p:[.65,.22,.09,.03,.01],pts:[1,5,5,10,15]};
+// Auswertung eines Datenstands: seltenste und häufigste Lagen (bei Gleichstand mehrere)
+function schweinAuswertung(cnt){
+  const mn=Math.min(...cnt),mx=Math.max(...cnt);
+  return {selten:cnt.map((c,i)=>c===mn?i:-1).filter(i=>i>=0),haeufig:cnt.map((c,i)=>c===mx?i:-1).filter(i=>i>=0),n:cnt.reduce((a,b)=>a+b,0)};
+}
+const lagen=ix=>ix.map(i=>SCHWEIN.pos[i]).join(' und ');
+// Auswahlfrage zu einem Datenstand: welche Lage war am seltensten/häufigsten? Gleichstand als eigene Option
+function schweinFrage(cnt,art){
+  const A=schweinAuswertung(cnt),ix=art==='selten'?A.selten:A.haeufig,wort=art==='selten'?'am seltensten':'am häufigsten';
+  const tie=ix.length>1,richtig=tie?`${lagen(ix)} (gleich oft)`:SCHWEIN.pos[ix[0]];
+  const andere=SCHWEIN.pos.map((p,i)=>i).filter(i=>!ix.includes(i)||tie).map(i=>SCHWEIN.pos[i]);
+  const opts=[richtig,...andere.slice(0,4)];
+  return {type:'mc',q:`In deiner Versuchsreihe (Stand: ${A.n} Würfe): Welche Lage kam ${wort} vor?`,options:opts,keys:opts,
+    why:opts.map(o=>o===richtig?'':tie&&ix.some(i=>SCHWEIN.pos[i]===o)?`${o} kam ${wort} vor, aber nicht allein: Es gibt einen Gleichstand.`:'Schau in der Tabelle nach.'),
+    hint:'Lies die absoluten Häufigkeiten in der Tabelle ab.',explain:tie?'Bei einem Gleichstand entscheiden die Daten nicht. Weitere Würfe oder das Modell helfen weiter.':''};
+}
 function schweinExp(body,done){
   body.append(h('p',{html:'Beim <b>Schweinewürfeln</b> wirft man ein kleines Plastikschwein. Je nachdem, wie es landet, gibt es Punkte. Mögliche Lagen: <b>auf der Seite</b>, <b>auf dem Rücken</b>, <b>auf den Beinen</b> (es steht), <b>auf der Schnauze</b> (Kopfstand) oder <b>auf einer Backe</b> (es lehnt auf Schnauze, Backe und Ohr).'}));
   const pts=['1','5','5','10','15'],sels=SCHWEIN.pos.map(p=>h('select',{class:'sel','aria-label':`Punkte für „${p}“`},h('option',{value:''},'–'),...['1','5','10','15'].map(v=>h('option',{value:v},v))));
   const fb=h('div',{class:'fb'}),fix=h('button',{class:'btn',type:'button'},'Punkte festlegen');
-  body.append(h('p',{class:'qt'},'1. Verteile die Punkte 1, 5, 5, 10 und 15 auf die fünf Lagen (jede Punktzahl einmal, die 5 zweimal). Überlege: Welche Lage ist selten?'),
-    h('table',{class:'t'},h('tr',{},...SCHWEIN.pos.map(p=>h('th',{},p))),h('tr',{},...sels.map(s=>h('td',{},s)))),fix,fb);
+  body.append(h('p',{class:'qt'},'1. Spielregel: Verteile die Punkte 1, 5, 5, 10 und 15 auf die fünf Lagen (jede Punktzahl einmal, die 5 zweimal). Überlege: Welche Lage ist selten?'),
+    h('div',{class:'tw'},h('table',{class:'t'},h('tr',{},h('th',{},'Lage'),h('th',{},'Punkte')),...SCHWEIN.pos.map((p,i)=>h('tr',{},h('td',{style:'text-align:left'},p),h('td',{},sels[i]))))),fix,fb);
   fix.addEventListener('click',()=>{
     const v=sels.map(s=>s.value).slice().sort((a,b)=>a-b);
     if(v.join()!==pts.slice().sort((a,b)=>a-b).join()){fb.className='fb bad';fb.textContent='Verwende genau die Punkte 1, 5, 5, 10 und 15.';return;}
-    fix.disabled=true;sels.forEach(s=>s.disabled=true);fb.className='fb ok';fb.textContent='Deine Verteilung ist gespeichert. Jetzt wird gewürfelt!';sim();});
+    fix.disabled=true;sels.forEach(s=>s.disabled=true);fb.className='fb ok';fb.textContent='Deine Spielregel ist festgelegt. Jetzt wird gewürfelt!';sim();});
   function sim(){
-    const cnt=[0,0,0,0,0];let n=0;const res=h('div');
+    const cnt=[0,0,0,0,0];let n=0,live=null;const res=h('div');
     const b=h('button',{class:'btn',type:'button'},'100-mal werfen (Simulation)');
-    b.addEventListener('click',()=>{for(let i=0;i<100;i++){cnt[draw(SCHWEIN.p)]++;n++;}
-      res.innerHTML=`<table class="t"><tr><th>Lage</th>${SCHWEIN.pos.map(p=>`<th>${p}</th>`).join('')}</tr><tr><td>absolute H.</td>${cnt.map(c=>`<td>${c}</td>`).join('')}</tr><tr><td>relative H.</td>${cnt.map(c=>`<td>${pct(c/n)}</td>`).join('')}</tr></table><p class="muted">${n} Würfe (Simulation mit angenommenen Beispielwerten, ein echtes Schwein kann andere Werte liefern)</p>`;
+    const render=()=>{res.innerHTML=`<div class="tw"><table class="t"><tr><th>Lage</th><th>absolute Häufigkeit</th><th>relative Häufigkeit</th></tr>${SCHWEIN.pos.map((p,i)=>`<tr><td style="text-align:left">${p}</td><td>${cnt[i]}</td><td>${pct(cnt[i]/n)}</td></tr>`).join('')}</table></div><p class="muted">${n} Würfe (Simulation mit angenommenen Beispielwerten, ein echtes Schwein kann andere Werte liefern)</p>`;
+      if(live){const A=schweinAuswertung(cnt);live.innerHTML=`<b>Aktueller Datenstand (${n} Würfe):</b> am seltensten ${lagen(A.selten)}, am häufigsten ${lagen(A.haeufig)}.`;}};
+    b.addEventListener('click',()=>{for(let i=0;i<100;i++){cnt[draw(SCHWEIN.p)]++;n++;}render();
       if(n>=500&&!q.parentNode){body.append(q);ask();}});
     const q=h('div');
-    body.append(h('div',{class:'q'},h('p',{class:'qt'},'2. Wirf mindestens 500-mal.'),b,res));
+    body.append(h('div',{class:'q'},h('p',{class:'qt'},'2. Wirf mindestens 500-mal. Du kannst danach weiter werfen.'),b,res));
     function ask(){
-      guided(q,[{type:'mc',q:'3. Welche Lage sollte 15 Punkte bekommen?',options:['auf einer Backe','auf der Seite','auf dem Rücken','auf den Beinen'],hint:'Je seltener eine Lage ist, desto mehr Punkte sollte sie bringen.',explain:'Die seltenste Lage bringt die meisten Punkte.'},
-        {type:'mc',q:'Welche Lage sollte nur 1 Punkt bekommen?',options:['auf der Seite','auf der Schnauze','auf einer Backe','auf dem Rücken'],hint:'Welche Lage kommt am häufigsten vor?'}],()=>{
-        const fair=[1,5,5,10,15],mine=sels.map(s=>+s.value),same=mine.every((v,i)=>v===fair[i]);
-        q.append(h('div',{class:'info',html:`<b>4. Vergleich:</b> Eine sinnvolle Verteilung ist: Seite 1, Rücken 5, Beine 5, Schnauze 10, Backe 15. ${same?'Deine Verteilung stimmt damit überein – gut geschätzt!':'Deine Verteilung war: '+SCHWEIN.pos.map((p,i)=>p+' '+mine[i]).join(', ')+'. Überlege, welche Lage du falsch eingeschätzt hast.'}`}));
+      const snap=cnt.slice(),A=schweinAuswertung(snap),mine=sels.map(s=>+s.value);
+      guided(q,[
+        schweinFrage(snap,'selten'),
+        {type:'mc',html:`<p><b>Modell:</b> Die Simulation verwendet angenommene Beispielwerte: ${SCHWEIN.pos.map((p,i)=>`${p} ${pct(SCHWEIN.p[i],0)}`).join(' · ')}.</p>`,q:'3. Welche Lage ist im <b>Modell</b> am seltensten?',options:['Backe','Schnauze','auf den Beinen','Seite'],
+          why:['','Im Modell hat die Schnauze 3 %, die Backe nur 1 %. In einzelnen Versuchsreihen kann die Schnauze trotzdem seltener vorkommen.','Lies die Modellwerte ab.','Die Seite ist im Modell am häufigsten.'],explain:'Beobachtete Häufigkeiten schwanken. Das Modell beschreibt, was man auf lange Sicht erwartet.'},
+        schweinFrage(snap,'haeufig')
+      ],()=>{
+        const rang=SCHWEIN.pos.map((_,i)=>i).sort((a,b)=>snap[a]-snap[b]); // selten → häufig
+        const fair=[];rang.forEach((ix,k)=>{fair[ix]=[15,10,5,5,1][k];});
+        const ties=A.selten.length>1||A.haeufig.length>1;
+        const same=mine.every((v,i)=>v===fair[i]);
+        q.append(h('div',{class:'info',html:`<b>4. Spielregel prüfen:</b> Nach deinen Daten (${A.n} Würfe) wäre eine Verteilung nach Seltenheit: ${SCHWEIN.pos.map((p,i)=>`${p} ${fair[i]}`).join(', ')}.${ties?' Wegen eines Gleichstands ist die Reihenfolge dort nicht eindeutig.':''} ${same?'Deine Spielregel stimmt damit überein.':'Deine Spielregel war: '+SCHWEIN.pos.map((p,i)=>p+' '+mine[i]).join(', ')+'. Vergleiche: Bekommt die seltenste Lage die meisten Punkte?'} Eine Spielregel ist eine Festlegung. Daten und Modell helfen, sie fair zu machen.`}));
+        live=h('div',{class:'muted','aria-live':'polite'});q.append(live);render();
         nextBtn(q,'Weiter →',done);});
     }
   }
@@ -1656,6 +1715,19 @@ const STATIONS={
      {type:'prob',html:'<p>Das Ereignis „eine rote und eine blaue Kugel“ gehört zu zwei Pfaden: RB und BR.</p>',q:'Berechne P(eine rote und eine blaue Kugel). Tipp: P(RB) = ⅓.',answer:2/3,hint:'2. Pfadregel: Die Wahrscheinlichkeiten der Pfade addieren.',explain:`P = ${fr(1,3)} + ${fr(1,3)} = ${fr(2,3)}`}
    ],done);
  }},
+ {title:'Mit oder ohne Zurücklegen?',render(body,done){
+   body.append(h('p',{html:'Dieselbe Urne (2 rote, 1 blaue Kugel), zweimal ziehen – links <b>ohne</b>, rechts <b>mit</b> Zurücklegen:'}),
+     h('div',{class:'fig-row',style:'display:flex;flex-wrap:wrap;gap:8px;justify-content:center'},
+       h('div',{html:'<p class="muted" style="text-align:center;margin:0">ohne Zurücklegen</p>'+treeSvg({p:[[2,3],[1,3]],q:[[[1,2],[1,2]],[[2,2],[0,2]]]})}),
+       h('div',{html:'<p class="muted" style="text-align:center;margin:0">mit Zurücklegen</p>'+treeSvg({p:[[2,3],[1,3]],q:[[[2,3],[1,3]],[[2,3],[1,3]]]})})));
+   guided(body,[
+     {type:'mc',q:'Was ändert sich beim Zurücklegen in der 2. Stufe?',options:['Die Wahrscheinlichkeiten der 2. Stufe sind dieselben wie in der 1. Stufe.','Nichts, beide Bäume sind gleich.','Die 1. Stufe ändert sich.'],
+       why:['','Vergleiche die Äste nach „B“: ohne Zurücklegen 2/2 und 0/2, mit Zurücklegen 2/3 und 1/3.','Die 1. Stufe ist in beiden Bäumen gleich: dieselbe Urne.'],hint:'Vergleiche die Äste der 2. Stufe.'},
+     {type:'prob',q:'Berechne P(RR) <b>mit</b> Zurücklegen.',answer:4/9,hint:`${fr(2,3)} · ${fr(2,3)}`,explain:`P(RR) = ${fr(2,3)} · ${fr(2,3)} = ${fr(4,9)}. Ohne Zurücklegen war es ${fr(1,3)}.`},
+     {type:'prob',q:'Berechne P(BB) <b>ohne</b> Zurücklegen.',answer:0,hint:'Es gibt nur eine blaue Kugel. Schau auf den gestrichelten Pfad.',explain:'Der Pfad BB ist unmöglich (Nullpfad): P(BB) = 0.'},
+     {type:'prob',q:'Berechne P(BB) <b>mit</b> Zurücklegen.',answer:1/9,hint:`${fr(1,3)} · ${fr(1,3)}`,explain:`P(BB) = ${fr(1,9)}: Die blaue Kugel ist beim zweiten Zug wieder in der Urne.`}
+   ],done);
+ }},
  merkStep(8),
  {title:'Üben',render(body,done){practice(body,8,{leicht:s8leicht,standard:s8standard,plus:s8plus},4,done);}},
  {title:'Exit-Ticket',render(body,done){exitTicket(body,8,[
@@ -1748,13 +1820,13 @@ const EXTRA={
 8:[
  {n:'leicht',q:'Eine Münze wird zweimal geworfen. Zeichne ein Baumdiagramm und berechne P(zweimal Wappen) und P(genau einmal Wappen).',
   tip:'An jedem Ast steht ½.',
-  sol:'<div>P(WW) = ½ · ½ = ¼</div><div>P(genau einmal W) = P(WZ) + P(ZW) = ¼ + ¼ = ½</div>'},
+  sol:`${treeSvg({a:'W',b:'Z',p:[[1,2],[1,2]],q:[[[1,2],[1,2]],[[1,2],[1,2]]]})}<div>P(WW) = ½ · ½ = ¼</div><div>P(genau einmal W) = P(WZ) + P(ZW) = ¼ + ¼ = ½</div>`},
  {n:'standard',q:'In einer Tüte liegen 4 Erdbeer- und 2 Zitronenbonbons. Du nimmst nacheinander zwei Bonbons heraus (ohne Zurücklegen). Wie groß ist die Wahrscheinlichkeit, zwei Erdbeerbonbons zu bekommen?',
   tip:'Nach dem ersten Erdbeerbonbon sind noch 3 Erdbeer- von 5 Bonbons übrig.',
-  sol:`<div>P(EE) = ${fr(4,6)} · ${fr(3,5)} = ${fr(12,30)} = ${fr(2,5)} = 40 %</div>`},
+  sol:`${treeSvg({a:'E',b:'Z',ca:'#e11d48',cb:'#ca8a04',p:[[4,6],[2,6]],q:[[[3,5],[2,5]],[[4,5],[1,5]]]})}<div>P(EE) = ${fr(4,6)} · ${fr(3,5)} = ${fr(12,30)} = ${fr(2,5)} = 40 %</div>`},
  {n:'plus',q:'Urne: 3 rote und 2 blaue Kugeln, zweimal ziehen ohne Zurücklegen. Berechne P(mindestens eine blaue Kugel) auf zwei Wegen: mit der Summenregel und mit dem Gegenereignis.',
   tip:'Gegenereignis von „mindestens eine blaue“: „zwei rote“.',
-  sol:`<div>P(RR) = ${fr(3,5)} · ${fr(2,4)} = ${fr(6,20)} = ${fr(3,10)}</div><div>Gegenereignis: 1 − ${fr(3,10)} = ${fr(7,10)}</div><div>Summenregel: P(RB) + P(BR) + P(BB) = ${fr(6,20)} + ${fr(6,20)} + ${fr(2,20)} = ${fr(14,20)} = ${fr(7,10)}</div>`}
+  sol:`${treeSvg({p:[[3,5],[2,5]],q:[[[2,4],[2,4]],[[3,4],[1,4]]]})}<div>P(RR) = ${fr(3,5)} · ${fr(2,4)} = ${fr(6,20)} = ${fr(3,10)}</div><div>Gegenereignis: 1 − ${fr(3,10)} = ${fr(7,10)}</div><div>Summenregel: P(RB) + P(BR) + P(BB) = ${fr(6,20)} + ${fr(6,20)} + ${fr(2,20)} = ${fr(14,20)} = ${fr(7,10)}</div>`}
 ]
 };
 const XNIV={leicht:'🟢 leicht',standard:'🟡 standard',plus:'🔴 plus'};
