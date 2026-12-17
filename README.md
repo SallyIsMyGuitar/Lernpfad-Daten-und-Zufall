@@ -34,9 +34,9 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 |---|---|---|---|
 | 1 | Zufallsexperimente und Häufigkeiten: digitaler Würfel mit Strichliste, absolute und relative Häufigkeit, erwartete Anzahl als Richtwert; Übungsdaten passend zum Gerät (Binomialmodell), Vergleich Tim/Mia prüft „mehr Sechsen ≠ größerer Anteil“ | Wiederholung aus Jgst. 8 (II/III: LB 6; I: Lernbereich ungeprüft) | in Prüfung |
 | 2 | Das Gesetz der großen Zahlen: Simulation (Reißnagel, Kronkorken, Legostein, Münze, Würfel) mit Verlaufsdiagramm, Tabelle „Anfang und Ende“ (nach 10, 100, 1000 Würfen), Vergleich mehrerer Reihen, optional eigene Versuchsreihe eintragen, Lückentext | empirisches Gesetz der großen Zahlen beschreiben | in Prüfung |
-| 3 | Der Ergebnisraum Ω | Ergebnisraum bilden | in Prüfung |
-| 4 | Ereignis und Gegenereignis als Teilmengen, unmögliches und sicheres Ereignis | Ereignisse und Gegenereignisse als Teilmengen darstellen | in Prüfung |
-| 5 | Wahrscheinlichkeit nach Laplace, P(Ē) = 1 − P(E), Abgrenzung von „Chance 1 zu 5“ und „fifty-fifty“ | Laplace-Wahrscheinlichkeit benutzen und abgrenzen; Wahrscheinlichkeiten berechnen | in Prüfung |
+| 3 | Der Ergebnisraum Ω; festlegen, was beobachtet wird; Glücksrad mit sechs gleich großen Feldern 1, 1, 2, 3, 3, 3 (roter Faden bis Station 5) | Ergebnisraum bilden | in Prüfung |
+| 4 | Ereignis und Gegenereignis als Teilmengen, unmögliches und sicheres Ereignis, inklusives „oder“, Gegenereignis sprachlich begründen | Ereignisse und Gegenereignisse als Teilmengen darstellen | in Prüfung |
+| 5 | Wahrscheinlichkeit nach Laplace, Felder statt Zahlen zählen (P(1) = 2/6, P(2) = 1/6, P(3) = 3/6), Übertrag auf Kugeln und Farben, P(Ē) = 1 − P(E), „1 Gewinn unter 5 Losen“ gegen „Chance 1 zu 5“, „fifty-fifty“ | Laplace-Wahrscheinlichkeit benutzen und abgrenzen; Wahrscheinlichkeiten berechnen | in Prüfung |
 | 6 | Schätzen, begründen, vergleichen: Glücksräder (erst schätzen, dann rechnen), Kreise aus Schnüren, Schweinewürfeln | Wahrscheinlichkeiten abschätzen, begründen und mit der Berechnung vergleichen | in Prüfung |
 | 7 | Abschluss-Check | alle | in Prüfung |
 | Z | Zusatz: Baumdiagramm und Pfadregeln (zweimal ziehen mit und ohne Zurücklegen) | **Ausblick auf Jgst. 10** (II/III: LB 5; I: Lernbereich ungeprüft) – nicht Teil von M9 | in Prüfung |
@@ -63,6 +63,8 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 - **Auswertung:** Punkte je Station mit den nicht sicheren Kompetenzen, danach jede Aufgabe vollständig: Aufgabenstellung mit Tabelle, Glücksrad oder Urne, eigene Antwort, richtige Antwort, kurze Fehleranalyse (z. B. „Gegenereignis berechnet“, Rundung, fehlende Elemente einer Menge), Lösungsweg und Wiederholungsempfehlung.
 
 **Zusatzstation Baumdiagramm:** Mehrstufige Zufallsexperimente, Baumdiagramme mit Pfadwahrscheinlichkeiten und die Pfadregeln stehen laut LehrplanPLUS erst in M10 (II/III), LB 5. Auch in M10 (I) gehören sie zu „Daten und Zufall“ (vgl. ISB-Beispielaufgaben zur Abschlussprüfung I). Die Station ist deshalb freiwillig. Sie wird nach Station 5 freigeschaltet und zählt nicht für den Abschluss-Check.
+
+**Speicherstand:** Der Fortschritt trägt eine Schema-Version (`v`). Ändern sich die Schritte einer Station, rechnet `migrate()` vorhandene Fortschritte um (v2: neuer Schritt in Station 5).
 
 ## Zusatzaufgaben
 
@@ -179,6 +181,7 @@ Die Tests öffnen `index.html` in Chromium (Playwright) und verwenden den eingeb
 |---|---|
 | `tests/bausteine.test.js` | Testfälle 1 und 3: Eingabeprüfung an echten Aufgaben (1/200, 1/6, 0 und 1, ungültige Eingaben ohne Versuch), Anzahlen, leere Menge, genau eine richtige Auswahloption |
 | `tests/stationen12.test.js` | Testfall 2 (kumulative Reihen mit Lücken), veraltete Auswertung, Häufigkeiten passend zum Gerät, Tim/Mia, erwartete Anzahl, Simulation: Neuladen, Reihenvergleich, Obergrenze, Gerätewechsel |
+| `tests/stationen345.test.js` | Testfall 3 (Rad 1, 1, 2, 3, 3, 3), Ergebnis festlegen, inklusives Oder, Gegenereignis begründen, „1 unter 5“/„1 zu 5“, eindeutige Exit-Ticket-Optionen, Migration des Speicherstands |
 | `tests/mathematik.test.js` | Bewertung von Wahrscheinlichkeiten (Bruch, Dezimalzahl, Prozent, Grenzwerte), alle 22 Aufgabengeneratoren mit je 1000 Varianten, Auswahlaufgaben ohne Dubletten, Mengen, Baumdiagramme, eigene Versuchsreihe |
 | `tests/speicherung.test.js` | Fortschritt mit mehreren Tabs, Synchronisation, Zurücksetzen, Speicherfehler, alte Speicherstände, Eingabesicherheit, Lehrkraftansicht, Kontrollcodes |
 | `tests/exit-ticket.test.js` | Bestehensgrenze, Check-in-Karte, Freischaltung, Wiederholung mit neuen Fragen |

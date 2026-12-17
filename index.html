@@ -315,6 +315,14 @@ const PROB_RULE='Bruch genau angeben · Dezimalzahl mit mindestens 2 Nachkommast
 const LS=(()=>{try{const k=KEY+'-test';localStorage.setItem(k,'1');localStorage.removeItem(k);return true;}catch(e){return false;}})();
 const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'?v:{};}catch(e){return {};}};
 let state=LS?load():{};
+/* Schema-Version des Speicherstands. Bei Änderungen an den Schritten einer Station werden vorhandene Fortschritte hier umgerechnet.
+   v1 → v2: Station 5 hat nach „Die Formel entdecken“ (Index 1) den neuen Schritt „Felder, Kugeln und Ergebnisse“. */
+const SCHEMA=2;
+function migrate(s){
+  const v=+s.v||1;
+  if(v<2&&s.prog&&s.prog[5]>=2)s.prog[5]++;
+  s.v=SCHEMA;
+}
 // Generation: ändert sich beim Zurücksetzen. Ein anderer Tab mit veralteter Ansicht schreibt dann nicht mehr, sondern lädt neu.
 const GEN_KEY=KEY+'-gen';
 const readGen=()=>{try{return localStorage.getItem(GEN_KEY)||'';}catch(e){return '';}};
@@ -322,7 +330,7 @@ let gen=readGen();
 let storeErr=!LS;
 function update(fn){
   if(LS&&readGen()!==gen){location.reload();return;} // anderer Tab hat zurückgesetzt
-  const cur=LS?load():state;fn(cur);state=cur;
+  const cur=LS?load():state;if(Object.keys(cur).length&&cur.v!==SCHEMA)migrate(cur);fn(cur);cur.v=SCHEMA;state=cur;
   if(!LS)return showStoreErr();
   try{localStorage.setItem(KEY,JSON.stringify(state));if(storeErr){storeErr=false;showStoreErr();}}catch(e){storeErr=true;showStoreErr();}
 }
@@ -446,16 +454,18 @@ Bei 200 weiteren Würfen erwartet man ungefähr 0,61 · 200 ≈ 122-mal „Rück
 <div class="ex"><b>Beispiele:</b><br>
 Münze: Ω = {Wappen; Zahl}<br>
 Spielwürfel: Ω = {1; 2; 3; 4; 5; 6}<br>
-Glücksrad mit den Feldern 1, 1, 2, 3: Ω = {1; 2; 3}</div>`},
+Glücksrad mit sechs gleich großen Feldern 1, 1, 2, 3, 3, 3 (notiert wird die Zahl): Ω = {1; 2; 3}</div>`},
 4:{title:'Ereignis und Gegenereignis',html:`
 <div class="mh">Ereignis und Gegenereignis</div>
 <p>Ein <b>Ereignis E</b> ist eine <b>Teilmenge</b> des Ergebnisraums Ω. Es enthält alle Ergebnisse, bei denen das Ereignis eintritt.</p>
 <p>Das <b>Gegenereignis ${EB}</b> enthält alle Ergebnisse aus Ω, die <b>nicht</b> zu E gehören.</p>
 <p>Ein Ereignis ohne Ergebnis, E = { }, heißt <b>unmögliches Ereignis</b>. Das Ereignis E = Ω heißt <b>sicheres Ereignis</b>.</p>
+<p><b>„oder“</b> bedeutet: Mindestens eine der Bedingungen ist erfüllt (auch beide).</p>
 <div class="ex"><b>Beispiel (Spielwürfel):</b> Ω = {1; 2; 3; 4; 5; 6}<br>
 E: „Die Augenzahl ist gerade.“ &nbsp; E = {2; 4; 6}<br>
 ${EB}: „Die Augenzahl ist ungerade.“ &nbsp; ${EB} = {1; 3; 5}<br>
-„Die Augenzahl ist größer als 6.“ = { } (unmöglich)</div>`},
+„Die Augenzahl ist größer als 6.“ = { } (unmöglich)<br>
+„Die Augenzahl ist gerade oder größer als 4.“ = {2; 4; 5; 6}</div>`},
 5:{title:'Wahrscheinlichkeit nach Laplace',html:`
 <div class="mh">Wahrscheinlichkeit nach Laplace</div>
 <p>Bei einem <b>Laplace-Experiment</b> sind alle Ergebnisse <b>gleich wahrscheinlich</b> (z. B. Münze, Spielwürfel, Lose ziehen, Glücksrad mit gleich großen Feldern).</p>
@@ -463,7 +473,8 @@ ${EB}: „Die Augenzahl ist ungerade.“ &nbsp; ${EB} = {1; 3; 5}<br>
 <p>Es gilt immer: 0 ≤ P(E) ≤ 1 &nbsp;·&nbsp; P({ }) = 0 &nbsp;·&nbsp; P(Ω) = 1 &nbsp;·&nbsp; <b>P(${EB}) = 1 − P(E)</b></p>
 <div class="ex"><b>Beispiel (Spielwürfel):</b> E: „Die Augenzahl ist größer als 4.“ E = {5; 6}<br>
 P(E) = ${fr(2,6)} = ${fr(1,3)} ≈ 33,3 % &nbsp;·&nbsp; P(${EB}) = 1 − ${fr(1,3)} = ${fr(2,3)}</div>
-<p><b>Vorsicht bei der Alltagssprache:</b> „Die Chance steht 1 zu 5“ bedeutet: 1 günstiges zu 5 ungünstigen Ergebnissen. Die Wahrscheinlichkeit ist dann ${fr(1,6)}, nicht ${fr(1,5)}. „Fifty-fifty“ oder „eins zu eins“ bedeutet P = ${fr(1,2)} = 50 %.</p>`},
+<p><b>Nur gleich wahrscheinliche Ergebnisse zählen:</b> Beim Glücksrad mit den Feldern 1, 1, 2, 3, 3, 3 zählt man die Felder: P(3) = ${fr(3,6)} = ${fr(1,2)}, nicht ${fr(1,3)}.</p>
+<p><b>Vorsicht bei der Alltagssprache:</b> „Die Chance steht 1 zu 5“ bedeutet: 1 günstiges zu 5 ungünstigen Ergebnissen. Die Wahrscheinlichkeit ist dann ${fr(1,6)}, nicht ${fr(1,5)}. Dagegen gilt bei „1 Gewinn unter 5 Losen“: P = ${fr(1,5)}. „Fifty-fifty“ oder „eins zu eins“ bedeutet P = ${fr(1,2)} = 50 %.</p>`},
 6:{title:'Wahrscheinlichkeiten schätzen und vergleichen',html:`
 <div class="mh">Wahrscheinlichkeiten schätzen und vergleichen</div>
 <p><b>1. Schätzen und begründen:</b> z. B. mit der Größe der Felder, der Anzahl der Kugeln oder der Form des Zufallsgeräts.</p>
@@ -772,6 +783,11 @@ function urnGen(k){const cols=shuffle(URNCOL).slice(0,k);return cols.map(c=>[c,r
 const urnText=u=>u.map(([c,n])=>`${n} ${c==='grün'?'grüne':c==='gelb'?'gelbe':c==='blau'?'blaue':'rote'}`).join(', ').replace(/, ([^,]*)$/,' und $1')+' Kugeln';
 const adj=c=>c==='grün'?'grüne':c==='gelb'?'gelbe':c==='blau'?'blaue':'rote';
 
+// Roter Faden der Stationen 3–5: Glücksrad mit sechs gleich großen Feldern, Aufdrucke 1, 1, 2, 3, 3, 3
+const RAD6=[1,1,2,3,3,3];
+const RAD6COL=['#fde68a','#bfdbfe','#bbf7d0','#fecaca','#e9d5ff','#fed7aa'];
+const rad6Svg=(w=190)=>wheelSvg(RAD6.map((l,i)=>({c:RAD6COL[i],deg:60,lab:String(l)})),{w});
+
 /* ====== Station 1: Wiederholung Häufigkeiten ====== */
 const FREQCTX=[
   n=>({t:`Eine Münze wird ${n}-mal geworfen.`,e:'„Zahl“',p:.5}),
@@ -1030,9 +1046,9 @@ function s2plus(){
 const S3CTX=[
   ()=>({t:'Eine Münze wird geworfen.',O:['Wappen','Zahl'],wrong:[['Wappen'],['Wappen','Zahl','Kante'],['1','2']]}),
   ()=>({t:'Ein Spielwürfel wird geworfen.',O:range(1,6),wrong:[range(1,5),range(0,6),[2,4,6]]}),
-  ()=>{const u=urnGen(3);return {t:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel und notiert die Farbe.`,O:u.map(x=>x[0]),wrong:[u.slice(0,2).map(x=>x[0]),[...u.map(x=>x[0]),pick(URNCOL.filter(c=>!u.some(x=>x[0]===c)))],u.map(x=>String(x[1]))],pic:urnSvg(u)};},
-  ()=>{const labs=shuffle([1,1,2,3,3,3,4].slice(0,rint(5,7)));const O=[...new Set(labs)].sort((a,b)=>a-b);return {t:`Ein Glücksrad mit ${labs.length} gleich großen Feldern wird gedreht. Auf den Feldern stehen die Zahlen ${labs.join(', ')}.`,O,wrong:[[...O,O[O.length-1]+1],range(1,labs.length),O.slice(0,-1)],pic:wheelSvg(labs.map((l,i)=>({c:['#fde68a','#bfdbfe','#bbf7d0','#fecaca','#e9d5ff','#fed7aa','#e5e7eb'][i],deg:360/labs.length,lab:String(l)})))};},
-  ()=>{const a=rint(1,3),b=rint(8,12);return {t:`Aus Karten mit den Zahlen ${a} bis ${b} wird blind eine gezogen.`,O:range(a,b),wrong:[range(a+1,b),a>1?range(1,b):range(0,b),range(a,b-1)]};}
+  ()=>{const u=urnGen(3);return {t:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel und notiert ihre Farbe.`,O:u.map(x=>x[0]),wrong:[u.slice(0,2).map(x=>x[0]),[...u.map(x=>x[0]),pick(URNCOL.filter(c=>!u.some(x=>x[0]===c)))],u.map(x=>String(x[1]))],pic:urnSvg(u)};},
+  ()=>{const labs=shuffle([1,1,2,3,3,3,4].slice(0,rint(5,7)));const O=[...new Set(labs)].sort((a,b)=>a-b);return {t:`Ein Glücksrad mit ${labs.length} gleich großen Feldern wird gedreht. Auf den Feldern stehen die Zahlen ${labs.join(', ')}. Notiert wird die Zahl.`,O,wrong:[[...O,O[O.length-1]+1],range(1,labs.length),O.slice(0,-1)],pic:wheelSvg(labs.map((l,i)=>({c:['#fde68a','#bfdbfe','#bbf7d0','#fecaca','#e9d5ff','#fed7aa','#e5e7eb'][i],deg:360/labs.length,lab:String(l)})))};},
+  ()=>{const a=rint(1,3),b=rint(8,12);return {t:`Aus Karten mit den Zahlen ${a} bis ${b} wird blind eine gezogen und die Zahl notiert.`,O:range(a,b),wrong:[range(a+1,b),a>1?range(1,b):range(0,b),range(a,b-1)]};}
 ];
 function s3leicht(){
   const c=pick(S3CTX)(),opts=[c.O,...c.wrong].map(x=>`Ω = ${setS(x)}`);
@@ -1139,7 +1155,7 @@ function s5plus(){
   const c=pick(NUMCTX.slice(1)),N=c.U.length,ps=preds(c);let p1=pick(ps),p2=pick(ps.filter(q=>q!==p1));
   const E1=c.U.filter(p1.f),E2=c.U.filter(p2.f),both=c.U.filter(x=>p1.f(x)||p2.f(x));
   return {kind:'prob',answer:both.length/N,ansText:probChain(both.length,N),question:`${c.desc} Berechne die Wahrscheinlichkeit für E: „${p1.t.slice(0,-1)} <b>oder</b> ${p2.t.replace(/^Die \S+ ist /,'sie ist ')}“`,
-    hints:['„oder“ heißt: Mindestens eine der beiden Bedingungen ist erfüllt.','Schreibe beide Mengen auf und vereinige sie. Jedes Ergebnis zählt nur einmal.'],
+    hints:['„oder“ heißt: Mindestens eine der beiden Bedingungen ist erfüllt, auch beide.','Schreibe beide Mengen auf und vereinige sie. Jedes Ergebnis zählt nur einmal.'],
     solution:`<div>${setS(E1)} und ${setS(E2)} ⇒ E = ${setS(both)}</div><div>P(E) = ${probChain(both.length,N)}</div>`};
 }
 // Kurze Würfel-Prüfung im Laplace-Schritt
@@ -1148,7 +1164,10 @@ function laplaceSort(body,done){
     {type:'mc',q:'Eine Münze werfen – ist das ein Laplace-Experiment?',options:['Ja, Wappen und Zahl sind gleich wahrscheinlich.','Nein'],explain:'',hint:'Ist eine Seite der Münze bevorzugt?'},
     {type:'mc',q:'Einen Reißnagel werfen – ist das ein Laplace-Experiment?',options:['Nein, „Rücken“ und „Seite“ sind nicht gleich wahrscheinlich.','Ja'],hint:'Denke an die Simulation aus Station 2.'},
     {type:'mc',html:wheelSvg([{c:'rot',deg:180},{c:'blau',deg:90},{c:'gelb',deg:90}]),q:'Dieses Glücksrad mit den Farben rot, blau, gelb drehen – ist das Ergebnis „Farbe“ ein Laplace-Experiment?',options:['Nein, Rot ist wahrscheinlicher als Blau und Gelb.','Ja, es gibt drei Farben, also je ein Drittel.'],hint:'Sind die Felder gleich groß?'},
-    {type:'mc',q:'Aus einer Lostrommel mit 100 gut gemischten Losen ein Los ziehen – ist das ein Laplace-Experiment?',options:['Ja, jedes Los wird mit gleicher Wahrscheinlichkeit gezogen.','Nein'],hint:'Ist ein bestimmtes Los bevorzugt?'}
+    {type:'mc',q:'Aus einer Lostrommel mit 100 gut gemischten Losen ein Los ziehen – ist das ein Laplace-Experiment?',options:['Ja, jedes Los wird mit gleicher Wahrscheinlichkeit gezogen.','Nein'],hint:'Ist ein bestimmtes Los bevorzugt?'},
+    {type:'mc',html:`<div class="fig-row">${rad6Svg(170)}</div>`,q:'Das Glücksrad aus Station 3 (Felder 1, 1, 2, 3, 3, 3) wird gedreht und die Zahl notiert, Ω = {1; 2; 3}. Ist das ein Laplace-Experiment?',
+      options:['Nein. Die sechs Felder sind gleich wahrscheinlich, aber die Zahlen nicht: Die 3 steht auf drei Feldern, die 2 nur auf einem.','Ja, es gibt drei Zahlen, also hat jede die Wahrscheinlichkeit ⅓.','Ja, alle Felder sind gleich groß.'],
+      why:['','Drei Ergebnisse heißt nicht, dass sie gleich wahrscheinlich sind. Zähle die Felder je Zahl.','Gleich wahrscheinlich sind die Felder. Notiert wird aber die Zahl, und die Zahlen stehen auf unterschiedlich vielen Feldern.'],hint:'Auf wie vielen Feldern steht jede Zahl?'}
   ],done);
 }
 
@@ -1487,7 +1506,9 @@ const STATIONS={
    body.append(h('div',{class:'info',html:'Alle möglichen Ergebnisse eines Zufallsexperiments fasst man in einer <b>Menge</b> zusammen. Man schreibt sie in <b>Mengenklammern</b> { } und trennt sie mit Strichpunkten. Diese Menge heißt <b>Ergebnisraum Ω</b> (Omega).'}));
    guided(body,[
      {type:'set',q:'Ein Spielwürfel wird geworfen. Tippe alle möglichen Ergebnisse an.',universe:range(0,7),answer:range(1,6),setName:'Ω',hint:'Welche Augenzahlen hat ein Spielwürfel?'},
-     {type:'set',html:wheelSvg([{c:'#fde68a',deg:90,lab:'1'},{c:'#bfdbfe',deg:90,lab:'3'},{c:'#bbf7d0',deg:90,lab:'3'},{c:'#fecaca',deg:90,lab:'5'}],{w:180}),q:'Dieses Glücksrad wird gedreht. Tippe alle möglichen Ergebnisse an.',universe:range(1,6),answer:[1,3,5],setName:'Ω',hint:'Jedes Ergebnis kommt nur einmal in die Menge, auch wenn es auf zwei Feldern steht.',explain:'Die 3 steht zweimal auf dem Rad, in Ω aber nur einmal.'},
+     {type:'mc',html:`<div class="fig-row">${rad6Svg()}</div><p>Dieses Glücksrad hat <b>sechs gleich große Felder</b> mit den Aufdrucken 1, 1, 2, 3, 3, 3. Man dreht einmal und <b>notiert die Zahl</b>, auf die der Zeiger zeigt.</p>`,q:'Was ist bei diesem Experiment ein Ergebnis?',options:['die angezeigte Zahl (1, 2 oder 3)','das Feld, auf dem der Zeiger stehen bleibt (sechs Felder)','die Farbe des Feldes'],
+       why:['','Beobachtet und notiert wird die Zahl, nicht das Feld. Zwei Felder mit derselben Zahl liefern dasselbe Ergebnis.','Notiert wird die Zahl, nicht die Farbe.'],explain:'Was ein Ergebnis ist, legt man vorher fest: Hier wird die Zahl notiert.',hint:'Was wird notiert?'},
+     {type:'set',q:'Tippe alle möglichen Ergebnisse dieses Glücksrads an.',universe:range(1,6),answer:[1,2,3],setName:'Ω',hint:'Jedes Ergebnis kommt nur einmal in die Menge, auch wenn es auf mehreren Feldern steht.',explain:'Ω = {1; 2; 3}. Die 3 steht auf drei Feldern, ist aber nur <b>ein</b> Ergebnis. Dieses Rad begegnet dir in den nächsten Stationen wieder.'},
      {type:'mc',q:'Eine 1-Euro-Münze und eine 2-Euro-Münze werden geworfen (W = Wappen, Z = Zahl, zuerst die 1-Euro-Münze). Welcher Ergebnisraum ist richtig?',options:['Ω = {WW; WZ; ZW; ZZ}','Ω = {WW; WZ; ZZ}','Ω = {W; Z}'],explain:'WZ und ZW sind verschiedene Ergebnisse, weil man die Münzen unterscheiden kann.',hint:'Kann die 1-Euro-Münze Wappen und die 2-Euro-Münze Zahl zeigen – und umgekehrt?'}
    ],done);
  }},
@@ -1497,7 +1518,7 @@ const STATIONS={
    [{q:'Eine Münze wird geworfen. Wie lautet der Ergebnisraum?',options:['Ω = {Wappen; Zahl}','Ω = {Wappen}','Ω = {1; 2}','Ω = {Wappen; Zahl; Kante}'],explain:'Die beiden möglichen Ergebnisse sind Wappen und Zahl.'},
     {q:'Ein Spielwürfel wird geworfen. Wie lautet der Ergebnisraum?',options:['Ω = {1; 2; 3; 4; 5; 6}','Ω = {6}','Ω = {0; 1; 2; 3; 4; 5; 6}','Ω = {2; 4; 6}'],explain:'Alle sechs Augenzahlen sind möglich.'}],
    [{q:'In einer Tüte liegen 4 rote, 3 gelbe und 2 grüne Gummibärchen. Man zieht blind eins und notiert die Farbe. Wie viele Ergebnisse enthält Ω?',options:['3','9','4','2'],explain:'Ω = {rot; gelb; grün}'},
-    {q:'Ein Glücksrad hat die Felder 1, 1, 2, 3, 3, 3. Welche Angabe gibt den Ergebnisraum vollständig und ohne Wiederholungen an?',options:['Ω = {1; 2; 3}','Ω = {1; 1; 2; 3; 3; 3}','Ω = {1; 2; 3; 4; 5; 6}','Ω = {3}'],explain:'Jedes Ergebnis wird nur einmal aufgeschrieben. Die 1 und die 3 stehen zwar auf mehreren Feldern, sind aber jeweils nur ein Ergebnis.'}],
+    {q:'Ein Glücksrad hat sechs gleich große Felder mit den Zahlen 1, 1, 2, 3, 3, 3. Notiert wird die Zahl. Wie lautet der Ergebnisraum?',options:['Ω = {1; 2; 3}','Ω = {1; 2}','Ω = {1; 2; 3; 4; 5; 6}','Ω = {3}'],explain:'Mögliche Ergebnisse sind die Zahlen 1, 2 und 3. Jedes wird nur einmal aufgeschrieben, auch wenn es auf mehreren Feldern steht.'}],
    [{q:'Eine 1-Euro-Münze und eine 2-Euro-Münze werden geworfen (W = Wappen, Z = Zahl). Wie viele Ergebnisse enthält Ω?',options:['4','2','3','6'],explain:'Ω = {WW; WZ; ZW; ZZ}'},
     {q:'Zwei Spielwürfel werden geworfen, die Augenzahlen werden addiert. Welcher Ergebnisraum ist richtig?',options:['Ω = {2; 3; 4; …; 12}','Ω = {1; 2; 3; …; 12}','Ω = {1; 2; 3; 4; 5; 6}','Ω = {2; 4; 6; …; 12}'],explain:'Die kleinste Summe ist 1 + 1 = 2, die größte 6 + 6 = 12.'}]
  ],done);}}
@@ -1512,14 +1533,21 @@ const STATIONS={
      {type:'set',html:`<div class="info">Das <b>Gegenereignis ${EB}</b> enthält alle Ergebnisse aus Ω, die <b>nicht</b> zu E gehören.</div>`,q:`Gib das Gegenereignis ${EB} von E = {2; 4; 6} an.`,universe:range(1,6),answer:[1,3,5],setName:EB,hint:'Welche Augenzahlen bleiben übrig?'},
      {type:'mc',q:`Wie kann man ${EB} in Worten beschreiben?`,options:['„Die Augenzahl ist ungerade.“','„Die Augenzahl ist nicht 6.“','„Die Augenzahl ist kleiner als 4.“'],hint:'{1; 3; 5}'},
      {type:'set',q:'F: „Die Augenzahl ist größer als 6.“ Gib F als Menge an.',universe:range(1,6),answer:[],setName:'F',hint:'Gibt es eine Augenzahl größer als 6?',explain:'F = { } – das <b>unmögliche Ereignis</b>.'},
-     {type:'set',q:'G: „Die Augenzahl ist kleiner als 7.“ Gib G als Menge an.',universe:range(1,6),answer:range(1,6),setName:'G',hint:'Welche Augenzahlen sind kleiner als 7?',explain:'G = Ω – das <b>sichere Ereignis</b>.'}
+     {type:'set',q:'G: „Die Augenzahl ist kleiner als 7.“ Gib G als Menge an.',universe:range(1,6),answer:range(1,6),setName:'G',hint:'Welche Augenzahlen sind kleiner als 7?',explain:'G = Ω – das <b>sichere Ereignis</b>.'},
+     {type:'set',html:'<div class="info"><b>„oder“ in der Mathematik:</b> Ein Ereignis „A oder B“ tritt ein, wenn <b>mindestens eine</b> der beiden Bedingungen erfüllt ist – auch wenn beide erfüllt sind.</div>',q:'H: „Die Augenzahl ist gerade <b>oder</b> größer als 4.“ Gib H als Menge an.',universe:range(1,6),answer:[2,4,5,6],setName:'H',hint:'Gerade: 2, 4, 6. Größer als 4: 5, 6. Die 6 erfüllt beide Bedingungen.',explain:'H = {2; 4; 5; 6}. Die 6 gehört dazu, obwohl sie beide Bedingungen erfüllt, und sie steht nur einmal in der Menge.'},
+     {type:'mc',q:`Lea sagt: „Das Gegenereignis von E: ‚Die Augenzahl ist größer als 4‘ ist ‚Die Augenzahl ist kleiner als 4‘.“ Hat sie recht?`,
+       options:['Nein. Die 4 gehört weder zu E noch zu Leas Ereignis. Richtig ist: „Die Augenzahl ist höchstens 4.“','Ja. „Kleiner“ ist das Gegenteil von „größer“.','Nein. Richtig ist: „Die Augenzahl ist kleiner als 5 oder gleich 6.“'],
+       why:['','Prüfe die 4: Sie ist nicht größer als 4 und nicht kleiner als 4. Das Gegenereignis muss aber alle übrigen Ergebnisse enthalten.','Die 6 gehört zu E, also nicht zum Gegenereignis.'],
+       explain:`E = {5; 6}, also ${EB} = {1; 2; 3; 4}: „höchstens 4“. Begründung: Jedes Ergebnis aus Ω gehört entweder zu E oder zu ${EB}.`,hint:'Prüfe jede Augenzahl von 1 bis 6.'},
+     {type:'set',html:`<div class="fig-row">${rad6Svg(170)}</div><p>Das Glücksrad aus Station 3: Ω = {1; 2; 3}.</p>`,q:`E: „Die Zahl ist ungerade.“ Gib das Gegenereignis ${EB} als Menge an.`,universe:[1,2,3],answer:[2],setName:EB,hint:'Welche Zahlen aus Ω sind nicht ungerade?',explain:`E = {1; 3}, ${EB} = {2}: „Die Zahl ist gerade.“`}
    ],done);
  }},
  merkStep(4),
  {title:'Üben',render(body,done){practice(body,4,{leicht:s4leicht,standard:s4standard,plus:s4plus},4,done);}},
  {title:'Exit-Ticket',render(body,done){exitTicket(body,4,[
    [{q:'Ein Spielwürfel wird geworfen. E: „Die Augenzahl ist ungerade.“ Welche Menge beschreibt E?',options:['E = {1; 3; 5}','E = {2; 4; 6}','E = {1; 3; 5; 6}','E = {3; 5}'],explain:'Ungerade Augenzahlen: 1, 3, 5.'},
-    {q:'Ein Spielwürfel wird geworfen. E: „Die Augenzahl ist größer als 4.“ Welche Menge beschreibt E?',options:['E = {5; 6}','E = {4; 5; 6}','E = {1; 2; 3; 4}','E = {6}'],explain:'Größer als 4 sind nur 5 und 6.'}],
+    {q:'Ein Spielwürfel wird geworfen. E: „Die Augenzahl ist größer als 4.“ Welche Menge beschreibt E?',options:['E = {5; 6}','E = {4; 5; 6}','E = {1; 2; 3; 4}','E = {6}'],explain:'Größer als 4 sind nur 5 und 6.'},
+    {q:'Ein Spielwürfel wird geworfen. E: „Die Augenzahl ist ungerade oder größer als 4.“ Welche Menge beschreibt E?',options:['E = {1; 3; 5; 6}','E = {5}','E = {1; 3; 6}','E = {5; 6}'],explain:'Ungerade: 1, 3, 5. Größer als 4: 5, 6. „oder“: mindestens eine Bedingung, die 5 zählt einmal.'}],
    [{q:`Ein Spielwürfel wird geworfen. E = {1; 2}. Welche Menge ist das Gegenereignis ${EB}?`,options:[`${EB} = {3; 4; 5; 6}`,`${EB} = {1; 2}`,`${EB} = {2; 3; 4; 5; 6}`,`${EB} = { }`],explain:`${EB} enthält alle übrigen Ergebnisse aus Ω.`},
     {q:'Ein Spielwürfel wird geworfen. E: „Die Augenzahl ist mindestens 3.“ Wie lautet das Gegenereignis?',options:[`${EB}: „Die Augenzahl ist höchstens 2.“`,`${EB}: „Die Augenzahl ist höchstens 3.“`,`${EB}: „Die Augenzahl ist größer als 3.“`,`${EB}: „Die Augenzahl ist genau 3.“`],explain:`E = {3; 4; 5; 6}, also ${EB} = {1; 2}.`}],
    [{q:'Ein Spielwürfel wird geworfen. E: „Die Augenzahl ist größer als 6.“ Was gilt?',options:['E = { } – ein unmögliches Ereignis','E = Ω – ein sicheres Ereignis','E = {6}','E = {7}'],explain:'Kein Ergebnis aus Ω ist größer als 6.'},
@@ -1542,6 +1570,15 @@ const STATIONS={
      {type:'mc',q:'Welche Formel beschreibt dein Vorgehen?',options:[`P(E) = ${fr('Anzahl der günstigen Ergebnisse','Anzahl aller möglichen Ergebnisse')}`,`P(E) = ${fr('Anzahl aller möglichen Ergebnisse','Anzahl der günstigen Ergebnisse')}`,`P(E) = Anzahl der günstigen Ergebnisse · 6`],hint:'Du hast 2 durch 6 geteilt.'}
    ],done);
  }},
+ {title:'Felder, Kugeln und Ergebnisse',render(body,done){
+   body.append(h('div',{class:'fig-row',html:rad6Svg()}),h('p',{html:'Die <b>sechs Felder</b> sind gleich wahrscheinlich. Für jede Zahl zählst du die Felder, auf denen sie steht.'}));
+   guided(body,[
+     {type:'prob',q:'Berechne P(1).',answer:2/6,hint:'Die 1 steht auf 2 von 6 gleich großen Feldern.',explain:`P(1) = ${fr(2,6)} = ${fr(1,3)}`},
+     {type:'prob',q:'Berechne P(2).',answer:1/6,hint:'Die 2 steht auf 1 von 6 Feldern.',explain:`P(2) = ${fr(1,6)}`},
+     {type:'prob',q:'Berechne P(3).',answer:3/6,hint:'Die 3 steht auf 3 von 6 Feldern.',explain:`P(3) = ${fr(3,6)} = ${fr(1,2)}. Zusammen: ${fr(2,6)} + ${fr(1,6)} + ${fr(3,6)} = 1.`},
+     {type:'prob',html:`<p><b>Übertrag auf Kugeln:</b> In einer Urne liegen 2 rote, 1 blaue und 3 gelbe Kugeln. Man zieht blind eine Kugel und notiert die Farbe. Jede <b>einzelne Kugel</b> wird mit gleicher Wahrscheinlichkeit gezogen, die <b>Farben</b> nicht.</p>${urnSvg([['rot',2],['blau',1],['gelb',3]])}`,q:'Berechne P(gelb).',answer:3/6,hint:'3 von 6 gleich wahrscheinlichen Kugeln sind gelb.',explain:`P(gelb) = ${fr(3,6)} = ${fr(1,2)}. Genau wie beim Glücksrad: Die Kugeln entsprechen den Feldern, die Farben den Zahlen.`}
+   ],done);
+ }},
  {title:'Gegenereignis, sicher und unmöglich',render(body,done){
    guided(body,[
      {type:'prob',html:'<p>Ein Spielwürfel wird geworfen. E: „Die Augenzahl ist größer als 4.“ Du weißt: P(E) = ⅓.</p>',q:`Berechne P(${EB}) mit ${EB} = {1; 2; 3; 4}.`,answer:2/3,hint:'4 von 6 Ergebnissen.',explain:`P(${EB}) = ${fr(4,6)} = ${fr(2,3)}`},
@@ -1555,6 +1592,10 @@ const STATIONS={
    guided(body,[
      {type:'mc',q:'Tom sagt: „Die Chance, eine Sechs zu würfeln, steht 1 zu 5.“ Welche Wahrscheinlichkeit ist gemeint?',options:[`P(6) = ${fr(1,6)}`,`P(6) = ${fr(1,5)}`,`P(6) = ${fr(5,6)}`],explain:'1 günstige Augenzahl, 5 ungünstige: insgesamt 6.',hint:'Wie viele Ergebnisse gibt es insgesamt?'},
      {type:'mc',q:'„Das ist fifty-fifty“ bzw. „die Chance steht eins zu eins“. Welche Wahrscheinlichkeit ist gemeint?',options:['P = ½ = 50 %','P = 1','P = 11 %'],hint:'1 günstiges zu 1 ungünstigen Ergebnis.'},
+     {type:'prob',q:'In einer Lostrommel liegen <b>5 Lose, darunter 1 Gewinn</b>. Wie groß ist die Wahrscheinlichkeit für einen Gewinn?',answer:1/5,hint:'1 von 5 Losen ist ein Gewinn.',explain:`P(Gewinn) = ${fr(1,5)} = 20 %`},
+     {type:'mc',q:'Vergleiche: (A) „1 Gewinn unter 5 Losen“ und (B) „Die Chance steht 1 zu 5“ (1 Gewinn zu 5 Nieten). Was stimmt?',
+       options:[`A: P = ${fr(1,5)}, B: P = ${fr(1,6)}. Bei B gibt es 6 Lose.`,`Beide bedeuten P = ${fr(1,5)}.`,`A: P = ${fr(1,6)}, B: P = ${fr(1,5)}.`],
+       why:['','Bei „1 zu 5“ werden Gewinne mit Nieten verglichen: 1 Gewinn und 5 Nieten sind 6 Lose.','Bei A sind es 5 Lose insgesamt, bei B 1 + 5 = 6 Lose.'],hint:'Wie viele Lose sind es jeweils insgesamt?'},
      {type:'mc',q:'Bei einer Tombola steht die Gewinnchance 1 zu 3. Wie groß ist die Gewinnwahrscheinlichkeit?',options:['¼ = 25 %','⅓ ≈ 33,3 %','¾ = 75 %'],hint:'1 Gewinn zu 3 Nieten – wie viele Lose sind das zusammen?'}
    ],done);
  }},
@@ -1564,8 +1605,9 @@ const STATIONS={
    [{q:'Welches Zufallsexperiment ist ein Laplace-Experiment?',options:['einen Spielwürfel werfen','einen Reißnagel werfen','einen Legostein werfen','ein Glücksrad mit unterschiedlich großen Feldern drehen'],explain:'Beim Spielwürfel sind alle Augenzahlen gleich wahrscheinlich.'},
     {q:'Welches Zufallsexperiment ist <b>kein</b> Laplace-Experiment?',options:['einen Kronkorken werfen','eine Münze werfen','eine Karte aus 32 gut gemischten Karten ziehen','ein Glücksrad mit 8 gleich großen Feldern drehen'],explain:'„Rücken“ und „Kante“ sind beim Kronkorken nicht gleich wahrscheinlich.'}],
    [{q:'Ein Spielwürfel wird geworfen. Wie groß ist P(„Die Augenzahl ist eine Primzahl“)?',options:[fr(1,2),fr(1,3),fr(2,3),fr(1,6)],explain:`Primzahlen: 2, 3, 5. P = ${fr(3,6)} = ${fr(1,2)}`},
-    {q:'In einer Urne liegen 3 rote und 5 blaue Kugeln. Wie groß ist P(rot)?',options:[fr(3,8),fr(3,5),fr(5,8),fr(1,3)],explain:'3 rote von insgesamt 8 Kugeln.'}],
-   [{q:'„Die Chance, eine Sechs zu würfeln, steht 1 zu 5.“ Wie groß ist die Wahrscheinlichkeit?',options:[fr(1,6),fr(1,5),fr(5,6),'20 %'],explain:'1 günstiges zu 5 ungünstigen Ergebnissen: insgesamt 6.'},
+    {q:'In einer Urne liegen 3 rote und 5 blaue Kugeln. Wie groß ist P(rot)?',options:[fr(3,8),fr(3,5),fr(5,8),fr(1,3)],explain:'3 rote von insgesamt 8 Kugeln.'},
+    {q:'Ein Glücksrad hat sechs gleich große Felder mit den Zahlen 1, 1, 2, 3, 3, 3. Wie groß ist P(3)?',options:[fr(1,2),fr(1,3),fr(1,6),fr(3,3)],explain:`Die 3 steht auf 3 von 6 gleich wahrscheinlichen Feldern: ${fr(3,6)} = ${fr(1,2)}.`}],
+   [{q:'„Die Chance, eine Sechs zu würfeln, steht 1 zu 5.“ Wie groß ist die Wahrscheinlichkeit?',options:[fr(1,6),fr(1,5),fr(5,6),fr(1,4)],explain:'1 günstiges zu 5 ungünstigen Ergebnissen: insgesamt 6.'},
     {q:`P(E) = 0,3. Wie groß ist P(${EB})?`,options:['0,7','0,3','1,3','−0,3'],explain:`P(${EB}) = 1 − 0,3 = 0,7`}]
  ],done);}}
  ]},
@@ -1769,7 +1811,7 @@ function home(){
     h('p',{class:'muted'},'Du brauchst: Merkheft, Stift, Taschenrechner.'),
     h('p',{class:'muted'},`Lehrplan: ${WPFG[wpfg()].lang} · Mathematik 9 · ${WPFG[wpfg()].lb} „Daten und Zufall“ `,URL_WPFG?null:h('button',{class:'btn sec',type:'button',style:'padding:2px 10px;font-size:14px',onclick:()=>{update(s=>{delete s.wpfg;});applyWpfg();chooseWpfg();}},'ändern')),
     h('div',{class:'pb'},h('i',{style:`width:${doneN/core.length*100}%`})),h('p',{class:'muted'},`${doneN} von ${core.length} Stationen geschafft`)));
-  const hasData=Object.keys(state).some(k=>k!=='wpfg');
+  const hasData=Object.keys(state).some(k=>k!=='wpfg'&&k!=='v');
   const list=h('div',{class:'stations'});
   Object.keys(STATIONS).forEach(k=>{const n=+k,st=STATIONS[n];if(st.zusatz)list.append(h('p',{class:'muted',style:'margin:14px 0 4px'},'Zusatz (freiwillig, Ausblick auf Klasse 10, ab Station 5 freigeschaltet, zählt nicht für den Abschluss-Check):'));
     const pr=stProgress(n);
@@ -1871,6 +1913,7 @@ new MutationObserver(()=>{const m={home:'bHome',merk:'bMerk',extra:'bExtra'};for
 document.getElementById('bHome').addEventListener('click',home);
 document.getElementById('bMerk').addEventListener('click',merkheft);
 document.getElementById('bExtra').addEventListener('click',extraPage);
+if(Object.keys(state).length&&state.v!==SCHEMA)update(()=>{}); // alten Speicherstand umrechnen
 applyWpfg();
 showStoreErr();
 home();
