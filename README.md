@@ -39,7 +39,7 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 | 7 | Abschluss-Check | alle | in Prüfung |
 | Z | Zusatz: Baumdiagramm und Pfadregeln (zweimal ziehen mit und ohne Zurücklegen) | **Ausblick auf Jgst. 10** (II/III: LB 5; I: Lernbereich ungeprüft) – nicht Teil von M9 | in Prüfung |
 
-**Abschluss-Check (Station 7):** 12 Aufgaben aus den Stationen 1–6 mit insgesamt 16 Punkten (je 1 oder 2 Punkte), ein Versuch pro Aufgabe. Die Rückmeldung kommt erst in der Auswertung. Bestanden ab 8 Punkten (50 %). Keine Note.
+**Abschluss-Check (Station 7):** 12 Aufgaben aus den Stationen 1–6 mit insgesamt 16 Punkten (je 1 oder 2 Punkte), ein Versuch pro Aufgabe. Die Rückmeldung kommt erst in der Auswertung. Bestanden ab 8 Punkten (50 %). Keine Note. Vor der ersten Aufgabe erklärt eine Startkarte die Regeln. Jede abgegebene Antwort wird gespeichert, sodass ein unterbrochener Check (Wechsel ins Merkheft, Neuladen) an derselben Stelle weitergeht. Die Zusatzaufgaben zu Station 7 erscheinen erst nach der Auswertung. Bei Bestehen steht die Check-in-Karte direkt unter dem Ergebnis. Alle Check-in-Karten lassen sich in der Übersicht unter „Deine Check-in-Karten“ jederzeit wieder aufrufen.
 
 | Nr. | Station | Kompetenz | Art | Punkte |
 |---|---|---|---|---|

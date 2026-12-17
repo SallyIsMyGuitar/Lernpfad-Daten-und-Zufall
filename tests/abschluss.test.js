@@ -33,6 +33,7 @@ test('F09: gleiche Variantennummer erzeugt gleiche Aufgaben',async()=>{
 async function durchlauf(page,v,richtig){
   const tasks=await page.evaluate(v=>A7tasks(v).map(t=>({kind:t.kind,opt:t.kind==='mc'?t.options:null,answer:t.answer,universe:t.universe})),v);
   await page.evaluate(()=>station(7));
+  await page.click('text=Abschluss-Check starten');
   for(const t of tasks){
     if(t.kind==='mc'){const ziel=richtig?t.opt[0]:t.opt[1];
       const ok=await page.evaluate(ziel=>{const b=[...document.querySelectorAll('#app .opts button.opt')].find(x=>x.innerHTML===ziel);if(b)b.click();return !!b;},ziel);
@@ -49,7 +50,7 @@ async function durchlauf(page,v,richtig){
 test('F09/F10: alles richtig → 16 Punkte, Check-in-Karte, Material in der Auswertung',async()=>{
   const {ctx,page}=await open(browser,{query:'?wpfg=23&lehrer=1&variante=34567'});
   await durchlauf(page,34567,true);
-  assert.match(await page.locator('#app h3:has-text("Ergebnis")').innerText(),/16 von 16/);
+  assert.match(await page.locator('#app h3:has-text("Bestanden")').innerText(),/16 von 16/);
   assert.equal(await page.locator('.checkin').count(),1);
   assert.match(await page.locator('#app').innerText(),/Variante 34567/);
   const r=await page.evaluate(()=>{const prompts=A7tasks(34567).filter(t=>t.prompt).length;const rev=[...document.querySelectorAll('#app details')];
@@ -63,7 +64,7 @@ test('F10: alles falsch → 0 Punkte, Empfehlungen, Fehleranalyse, neue Variante
   await durchlauf(page,45678,false);
   const txt=await page.locator('#app').innerText();
   assert.match(txt,/0 von 16/);assert.equal(await page.locator('.checkin').count(),0);
-  for(let k=1;k<=6;k++)assert.match(txt,new RegExp('Wiederhole Station '+k));
+  for(let k=1;k<=6;k++)assert.match(txt,new RegExp('Noch üben \\(Station '+k+'\\)'));
   assert.match(txt,/Gegenereignis angegeben/,'Fehleranalyse bei Mengen');
   await page.click('text=Abschluss-Check wiederholen');
   const v=await page.locator('#app p.muted:has-text("Variante")').first().innerText();
@@ -76,5 +77,57 @@ test('Lehrkraft kann eine Variante mit Lösungen ansehen',async()=>{
   await page.fill('input[aria-label="Variantennummer"]','34567');await page.click('text=Aufgaben mit Lösungen anzeigen');
   assert.equal(await page.locator('.teacher .q').count(),12);
   assert.match(await page.locator('.teacher').innerText(),/variante=34567/);
+  await ctx.close();
+});
+
+// Design-Kritik 12/2026: Abschluss-Check-Paket (F1, F2, F3, F5, F11)
+test('F11: Startkarte mit Regeln, kein Autofokus ins Eingabefeld',async()=>{
+  const {ctx,page}=await open(browser,{query:'?wpfg=23&lehrer=1&variante=34567'});
+  await page.evaluate(()=>station(7));
+  assert.equal(await page.locator('#app input.num').count(),0,'vor dem Start keine Aufgabe');
+  assert.match(await page.locator('.a7start').innerText(),/Bestanden hast du ab 8 Punkten/);
+  await page.click('text=Abschluss-Check starten');
+  await page.waitForTimeout(150);
+  assert.match(await page.locator('#app').innerText(),/Variante 34567 · Aufgabe 1 von 12/);
+  assert.notEqual(await page.evaluate(()=>document.activeElement.tagName),'INPUT');
+  await ctx.close();
+});
+
+test('F1: angefangener Abschluss-Check übersteht Seitenwechsel und Neuladen',async()=>{
+  const {ctx,page}=await open(browser,{query:'?wpfg=23&lehrer=1&variante=34567'});
+  await page.evaluate(()=>station(7));
+  await page.click('text=Abschluss-Check starten');
+  const t0=await page.evaluate(()=>A7tasks(34567)[0].answer);
+  await page.fill('#app input.num',String(t0));await page.click('text=Antwort abgeben');
+  await page.click('#bMerk');await page.click('#bHome');
+  await page.evaluate(()=>station(7));
+  assert.match(await page.locator('.a7start').innerText(),/schon 1 von 12/);
+  await page.reload();await page.evaluate(()=>station(7));
+  await page.click('text=Weiter mit Aufgabe 2');
+  assert.match(await page.locator('#app').innerText(),/Variante 34567 · Aufgabe 2 von 12/);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).a7run.a[0].ok),true);
+  await ctx.close();
+});
+
+test('F3: Zusatzaufgaben des Abschluss-Checks erst nach der Auswertung',async()=>{
+  const {ctx,page}=await open(browser,{query:'?wpfg=23&lehrer=1&variante=34567'});
+  await page.evaluate(()=>station(7));
+  assert.equal(await page.locator('#app .xbox').count(),0);
+  await page.click('text=Abschluss-Check starten');
+  await page.click('#bExtra');
+  assert.doesNotMatch(await page.locator('#app').innerText(),/Gemischte Aufgaben/);
+  await ctx.close();
+});
+
+test('F5/F2: bestanden → Karte direkt unter dem Ergebnis, später in der Übersicht abrufbar',async()=>{
+  const {ctx,page}=await open(browser,{query:'?wpfg=23&lehrer=1&variante=34567'});
+  await durchlauf(page,34567,true);
+  const order=await page.evaluate(()=>{const c=document.querySelector('#app .checkin'),t=document.querySelector('#app table.t');return !!(c.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING);});
+  assert.equal(order,true,'Check-in-Karte vor der Tabelle');
+  assert.equal(await page.locator('#app .xbox').count(),1,'Zusatzaufgaben nach der Auswertung');
+  const code=await page.locator('#app .checkin .code').innerText();
+  await page.click('#bHome');
+  await page.click('.ckd summary:has-text("Abschluss-Check")');
+  assert.equal(await page.locator('.ckd .checkin .code').last().innerText(),code);
   await ctx.close();
 });

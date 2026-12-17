@@ -137,6 +137,10 @@ svg.fig{max-width:100%;height:auto;display:block;margin:10px auto;background:#ff
 .pb{height:8px;background:#E3E8F1;border-radius:999px;overflow:hidden}.pb i{display:block;height:100%;background:var(--green);border-radius:999px}
 .wtag{font-size:.6em;font-weight:600;opacity:.85;white-space:nowrap}
 .wchoice{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.fb.todo{color:var(--orange)}
+.a7start ul{margin:6px 0 14px;padding-left:20px}.a7start li{margin:4px 0}
+.cards h3{margin-top:0}.ckd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ink)}
+.ckd .checkin{margin-top:4px}
 .checkin{border:2px dashed var(--green);border-radius:var(--r);padding:16px;background:var(--green-hell);margin:14px 0}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:2px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:15px;justify-content:center}
@@ -635,6 +639,16 @@ function codeFor(n,score,d){
   if(d<CODE_V2)return String(((n*7919)+(score*104729)+tag*131)%9000+1000);
   return String(((n*7919)+(score*104729)+(d.getFullYear()*372+tag)*131)%9000+1000);
 }
+// Check-in-Karte für die Lehrkraft; neu=true ergänzt den Hinweis, wo die Karte später zu finden ist
+function checkinCard(n,res,neu){
+  const abs=+n===ABS,st=STATIONS[n];
+  return h('div',{class:'checkin'},
+    h('div',{html:abs?'<b>Abschluss-Check geschafft!</b> – Daten und Zufall':`<b>${st.zusatz?'Zusatzstation':'Station '+n} geschafft!</b> – ${st.title}`}),
+    h('div',{},abs?`Ergebnis: ${res.score} von ${A7MAX} Punkten · Datum: ${res.date}`:`Exit-Ticket: ${res.score} von ${res.max||3} · Datum: ${res.date}`),
+    h('div',{},`Lehrplan: ${lpTag()}`),res.niv?h('div',{},`Geübt: ${res.niv}`):null,
+    h('div',{html:`Kontrollcode: <span class="code">${res.code}</span>`}),
+    h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).'+(neu?' Du findest sie auch später in der Übersicht unter „Deine Check-in-Karten“.':'')));
+}
 // pools: pro Frage ein Array von Varianten; richtig ist immer options[0] (Anzeige wird gemischt)
 function exitTicket(body,n,pools,done){
   let idx=0,score=0,qs=[],log=[],prev=null;
@@ -675,8 +689,8 @@ function exitTicket(body,n,pools,done){
     box.append(rev);
     if(pass){
       const d=new Date(),code=codeFor(n,score,d),nv=nivText(state.niv&&state.niv[n]);
-      const res={score,date:d.toLocaleDateString('de-DE'),code,niv:nv};update(s=>{s[n]=res;});
-      box.append(h('div',{class:'checkin'},h('div',{html:`<b>${STATIONS[n].zusatz?'Zusatzstation':'Station '+n} geschafft!</b> – ${STATIONS[n].title}`}),h('div',{},`Exit-Ticket: ${score} von ${qs.length} · Datum: ${res.date}`),h('div',{},`Lehrplan: ${lpTag()}`),nv?h('div',{},`Geübt: ${nv}`):null,h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
+      const res={score,max:qs.length,date:d.toLocaleDateString('de-DE'),code,niv:nv};update(s=>{s[n]=res;});
+      box.append(checkinCard(n,res,true));
       done();
     }else{
       box.append(h('p',{},'Noch nicht ganz. Lies die Auswertung, schau dir die Erklärungen oben noch einmal an und übe weiter. Beim nächsten Versuch bekommst du neue Fragen.'));
@@ -1212,43 +1226,77 @@ function errNote(t){
   }
   return '';
 }
+/* Ablauf: Startkarte (Regeln, kein Autofokus) → 12 Aufgaben → Auswertung.
+   Jede abgegebene Antwort wird sofort in state.a7run gespeichert ({v: Variante, a: Antworten}).
+   Wer zwischendurch zur Übersicht, ins Merkheft wechselt oder neu lädt, macht an derselben Stelle weiter. */
 function abschluss(body,done){
   const box=h('div');body.append(box);let tasks=[],idx=0,variant=0,first=true;
-  body.prepend(h('p',{class:'muted'},`${A7.length} Aufgaben aus allen Stationen, insgesamt ${A7MAX} Punkte. Bestanden ab ${A7PASS} Punkten. Jede Aufgabe prüft eine feste Kompetenz, nur Zahlen und Beispiele wechseln. Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.`));
-  function start(){variant=first&&URL_VAR?URL_VAR:newVariant();first=false;tasks=A7tasks(variant);idx=0;show();}
+  const savedRun=()=>{const r=state.a7run;return r&&Number.isInteger(r.v)&&Array.isArray(r.a)&&r.a.length<=A7.length?r:null;};
+  const saveRun=n=>update(s=>{s.a7run={v:variant,a:tasks.slice(0,n).map(t=>({given:t.given,ok:!!t.ok,r:t.r||null,sel:t.sel||null}))};});
+  function begin(v,answers){
+    variant=v;tasks=A7tasks(v);answers=answers||[];
+    answers.forEach((a,i)=>{const t=tasks[i];t.given=a.given;t.ok=a.ok;if(a.r)t.r=a.r;if(a.sel)t.sel=a.sel;});
+    idx=answers.length;saveRun(idx);show();
+  }
+  function intro(){
+    box.innerHTML='';
+    const run=savedRun(),card=h('div',{class:'a7start'});
+    if(run){
+      card.append(h('p',{html:`<b>Du hast schon ${run.a.length} von ${A7.length} Aufgaben beantwortet.</b> Deine Antworten sind gespeichert.`}),
+        h('button',{class:'btn',type:'button',onclick:()=>begin(run.v,run.a)},run.a.length<A7.length?`Weiter mit Aufgabe ${run.a.length+1}`:'Zur Auswertung'));
+    }else{
+      card.append(h('ul',{},
+        h('li',{},`${A7.length} Aufgaben aus allen Stationen, zusammen ${A7MAX} Punkte. Bestanden hast du ab ${A7PASS} Punkten.`),
+        h('li',{},'Pro Aufgabe hast du einen Versuch. Ob deine Antwort stimmt, siehst du erst in der Auswertung.'),
+        h('li',{},'Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.'),
+        h('li',{},'Jede Antwort wird gespeichert. Wirst du unterbrochen, machst du später an derselben Stelle weiter.')),
+        h('button',{class:'btn',type:'button',onclick:()=>{const v=first&&URL_VAR?URL_VAR:newVariant();first=false;begin(v);}},'Abschluss-Check starten'));
+    }
+    box.append(card);
+  }
   function show(){
     box.innerHTML='';if(idx>=tasks.length)return finish();
     const t=tasks[idx];
     box.append(h('div',{class:'pb'},h('i',{style:`width:${idx/tasks.length*100}%`})),
-      h('p',{class:'muted'},`Variante ${variant} · Aufgabe ${idx+1} von ${tasks.length} · ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · Du hast nur einen Versuch. Ob deine Antwort stimmt, siehst du in der Auswertung.`));
+      h('p',{class:'muted'},`Variante ${variant} · Aufgabe ${idx+1} von ${tasks.length} · ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · ein Versuch`));
     if(t.prompt)box.append(h('div',{html:t.prompt}));
     const qp=h('p',{class:'qt',html:t.question,id:uid('q'),tabindex:'-1'}),qb=h('div',{class:'q'},qp);box.append(qb);
-    const nxt=()=>nextBtn(box,idx<tasks.length-1?'Weiter →':'Auswerten',()=>{idx++;show();});
+    const nxt=()=>{saveRun(idx+1);nextBtn(box,idx<tasks.length-1?'Weiter →':'Auswerten',()=>{idx++;show();});};
     if(t.kind==='mc'){
       const list=h('div',{class:'opts'});
       shuffle(t.options.map((_,i)=>i)).forEach(i=>{const b=h('button',{class:'opt',type:'button',html:t.options[i]});
         b.addEventListener('click',()=>{if(b.disabled)return;[...list.children].forEach(x=>x.disabled=true);b.classList.add('sel');b.setAttribute('aria-pressed','true');t.given=t.options[i];t.ok=i===(t.correct||0);nxt();});list.append(b);});
-      qb.append(list);if(idx>0)setTimeout(()=>qp.focus({preventScroll:true}),50);
+      qb.append(list);setTimeout(()=>qp.focus({preventScroll:true}),50);
     }else{
       const w=ansWidget(t),fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Antwort abgeben');let sent=false;
       const sub=()=>{if(sent)return;const r=w.read();if(r.status==='nan'){fb.className='fb bad';fb.textContent=r.msg;return;}
         sent=true;w.disable();btn.disabled=true;fb.className='fb';fb.textContent='Antwort gespeichert.';t.given=r.shown;t.ok=r.ok;t.r=r.r;t.sel=r.sel;nxt();};
       btn.addEventListener('click',sub);if(w.input)w.input.addEventListener('keydown',e=>{if(e.key==='Enter')sub();});
       if(w.input)w.input.setAttribute('aria-labelledby',qp.id);
-      qb.append(h('div',{},w.el,' ',btn),fb);setTimeout(()=>w.focus(),50);
+      qb.append(h('div',{},w.el,' ',btn),fb);
+      // Bei der ersten Aufgabe kein Autofokus ins Eingabefeld: Auf dem iPad würde sofort die Tastatur aufgehen
+      setTimeout(()=>idx>0?w.focus():qp.focus({preventScroll:true}),50);
     }
-    if(idx>0)box.scrollIntoView({behavior:SMOOTH,block:'start'});
+    box.scrollIntoView({behavior:SMOOTH,block:'start'});
   }
   function finish(){
+    update(s=>{delete s.a7run;});
     const score=tasks.reduce((s,t)=>s+(t.ok?t.pts:0),0),pass=score>=A7PASS;
-    box.append(h('h3',{},`Ergebnis: ${score} von ${A7MAX} Punkten`),h('p',{class:'muted'},`Variante ${variant}`));
+    if(pass){
+      const d=new Date(),code=codeFor(ABS,score,d);
+      const res={score,date:d.toLocaleDateString('de-DE'),code,niv:'',variante:variant};update(s=>{s[ABS]=res;});
+      box.append(h('h3',{},`Bestanden: ${score} von ${A7MAX} Punkten`),h('p',{class:'muted'},`Variante ${variant}`),checkinCard(ABS,res,true));
+    }else{
+      box.append(h('h3',{},`Ergebnis: ${score} von ${A7MAX} Punkten`),h('p',{class:'muted'},`Variante ${variant}`),
+        h('p',{},`Du brauchst mindestens ${A7PASS} Punkte. Wiederhole die Stationen, bei denen „Noch üben“ steht, und starte den Abschluss-Check dann neu. Du bekommst neue Aufgaben.`));
+    }
     const per={};tasks.forEach(t=>{per[t.st]=per[t.st]||{p:0,m:0};per[t.st].m+=t.pts;if(t.ok)per[t.st].p+=t.pts;});
     const tb=h('table',{class:'t'},h('tr',{},h('th',{},'Station'),h('th',{},'Punkte'),h('th',{},'Empfehlung')));
     const weak=[];Object.keys(per).forEach(k=>{const v=per[k],full=v.p===v.m;if(!full)weak.push(k);
       const miss=tasks.filter(t=>t.st===+k&&!t.ok).map(t=>t.komp);
-      tb.append(h('tr',{},h('td',{style:'text-align:left'},`${k}: ${ST_SHORT[k]}`),h('td',{},`${v.p} / ${v.m}`),h('td',{class:full?'fb ok':'fb bad',style:'text-align:left'},full?'✓ sicher':`Wiederhole Station ${k} (Merkkasten, Üben): ${miss.join('; ')}`)));});
+      tb.append(h('tr',{},h('td',{style:'text-align:left'},`${k}: ${ST_SHORT[k]}`),h('td',{},`${v.p} / ${v.m}`),h('td',{class:full?'fb ok':'fb todo',style:'text-align:left'},full?'✓ sicher':`Noch üben (Station ${k}): ${miss.join('; ')}`)));});
     box.append(h('div',{class:'card',style:'margin:8px 0'},h('p',{class:'qt'},'Auswertung nach Stationen'),h('div',{class:'tw'},tb),
-      h('p',{class:'muted',style:'margin-bottom:0'},weak.length?`Tipp: Lies zuerst die Merkkästen der Stationen ${weak.join(', ')} im Merkheft nach und löse dort noch einmal Übungsaufgaben.`:'Hervorragend – alle Stationen sicher!')));
+      h('p',{class:'muted',style:'margin-bottom:0'},weak.length?`Tipp: Lies die Merkkästen der Stationen ${weak.join(', ')} im Merkheft nach und löse dort noch einmal Übungsaufgaben.`:'Hervorragend – alle Stationen sicher!')));
     const rev=h('div',{class:'card',style:'margin:8px 0'},h('p',{class:'qt'},'Alle Aufgaben mit Lösungsweg'));
     tasks.forEach((t,k)=>{const note=errNote(t);
       const det=h('details',{},h('summary',{html:`<b>${k+1}.</b> ${t.ok?'✓':'✗'} Station ${t.st} · ${t.ok?t.pts:0} / ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · ${t.komp}`}),
@@ -1257,20 +1305,14 @@ function abschluss(body,done){
       note?h('div',{class:'hint'},'🔎 '+note):null,
       h('div',{class:'sol',html:t.solution}),
       t.ok?null:h('p',{class:'muted'},`Wiederholen: Station ${t.st} (${ST_SHORT[t.st]}) – Merkkasten lesen und auf dem Niveau „standard“ üben.`));
-      if(!t.ok)det.open=true;rev.append(h('div',{class:'q'},det));});
+      if(!t.ok&&!pass)det.open=true;rev.append(h('div',{class:'q'},det));});
     box.append(rev);
-    if(pass){
-      const d=new Date(),code=codeFor(ABS,score,d);
-      const res={score,date:d.toLocaleDateString('de-DE'),code,niv:''};update(s=>{s[ABS]=res;});
-      box.append(h('div',{class:'checkin'},h('div',{html:`<b>Abschluss-Check geschafft!</b> – Daten und Zufall`}),h('div',{},`Ergebnis: ${score} von ${A7MAX} Punkten · Datum: ${res.date}`),h('div',{},`Lehrplan: ${lpTag()}`),h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
-      done();
-    }else{
-      box.append(h('p',{},`Du brauchst mindestens ${A7PASS} Punkte. Wiederhole die empfohlenen Stationen und starte den Abschluss-Check dann neu. Du bekommst neue Aufgaben.`));
-      nextBtn(box,'Abschluss-Check wiederholen',start);
-    }
+    if(pass)done();
+    else nextBtn(box,'Abschluss-Check wiederholen',()=>{const v=newVariant();first=false;begin(v);});
+    if(EXTRA[ABS])box.append(extraBox(ABS));
     box.scrollIntoView({behavior:SMOOTH,block:'start'});
   }
-  start();
+  intro();
 }
 // Lehrkraft: eine Variante mit allen Lösungen ansehen
 function variantPreview(v){
@@ -1589,7 +1631,7 @@ function extraList(n){
 function extraTitle(k){return STATIONS[k].zusatz?STATIONS[k].title:+k===ABS?'Gemischte Aufgaben (alle Stationen)':`Station ${k}: ${STATIONS[k].title}`;}
 function extraBox(n){
   return h('details',{class:'card xbox'},h('summary',{html:`<b>🧩 Zusatzaufgaben</b> <span class="muted">(${EXTRA[n].length} Aufgaben, freiwillig)</span>`}),
-    h('p',{class:'muted'},'Rechne im Heft. Öffne erst den Tipp, wenn du nicht weiterkommst, und vergleiche danach mit der Lösung. Die Aufgaben zählen nicht für das Exit-Ticket.'),extraList(n));
+    h('p',{class:'muted'},`Rechne im Heft. Öffne erst den Tipp, wenn du nicht weiterkommst, und vergleiche danach mit der Lösung. Die Aufgaben zählen nicht für ${+n===ABS?'den Abschluss-Check':'das Exit-Ticket'}.`),extraList(n));
 }
 function printArea(html){
   const pa=document.getElementById('printArea');pa.innerHTML=html;
@@ -1598,7 +1640,8 @@ function printArea(html){
 function extraPage(){
   view='extra';app.innerHTML='';
   app.append(h('div',{class:'card'},h('h2',{},'🧩 Zusatzaufgaben'),h('p',{class:'muted'},'Freiwillige Aufgaben zum Weiterüben – zu jeder freigeschalteten Station. Rechne im Heft, öffne bei Bedarf den Tipp und vergleiche mit der Lösung.')));
-  const ks=Object.keys(EXTRA).filter(k=>unlocked(+k));
+  // Während eines angefangenen Abschluss-Checks bleiben dessen gemischte Aufgaben (mit Lösungen) verborgen
+  const ks=Object.keys(EXTRA).filter(k=>unlocked(+k)&&!(+k===ABS&&state.a7run));
   if(!ks.length)app.append(h('div',{class:'card'},'Noch keine Zusatzaufgaben freigeschaltet.'));
   ks.forEach(k=>app.append(h('div',{class:'card'},h('h3',{},extraTitle(k)),extraList(k))));
   const cb=h('input',{type:'checkbox',id:'xprSol'});
@@ -1644,6 +1687,10 @@ function home(){
   if(last){const pr=stProgress(last);app.append(h('div',{class:'card resume'},h('p',{style:'margin:0 0 6px'},h('b',{},'Weitermachen: '),`${STATIONS[last].zusatz?'Zusatzstation':'Station '+last}: ${STATIONS[last].title} – ${pr.text}`),
     h('button',{class:'btn',type:'button',onclick:()=>station(last)},'▶ Fortsetzen')));}
   app.append(list);
+  const cards=Object.keys(STATIONS).filter(k=>state[k]&&state[k].code);
+  if(cards.length){const c=h('div',{class:'card cards'},h('h3',{},'Deine Check-in-Karten'),h('p',{class:'muted'},'Tippe eine Station an, um ihre Karte deiner Lehrkraft zu zeigen.'));
+    cards.forEach(k=>{const r=state[k];c.append(h('details',{class:'ckd'},h('summary',{},`${+k===ABS?'Abschluss-Check':STATIONS[k].zusatz?'Zusatzstation':'Station '+k} · ${r.date}`),checkinCard(k,r)));});
+    app.append(c);}
   if(TEACHER)app.append(teacherCard());
   if(hasData)app.append(h('div',{class:'card'},h('p',{class:'muted',style:'margin-top:0'},'Arbeitest du an einem geteilten iPad? Dann setze am Ende deinen Fortschritt zurück, damit die nächste Person von vorne beginnt.'),
     h('button',{class:'btn sec',type:'button',onclick:()=>{if(confirm('Wirklich den gesamten Fortschritt auf diesem Gerät löschen? Check-in-Karten und Merkheft-Freischaltungen gehen verloren.')){resetAll();applyWpfg();home();}}},'🗑 Fortschritt zurücksetzen')));
@@ -1688,7 +1735,7 @@ function station(n,jump){
   const st=STATIONS[n];app.innerHTML='';
   app.append(h('div',{class:'card'},h('h2',{},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('p',{class:'muted',html:'<b>Ziel:</b> '+st.komp})));
   const list=h('div');app.append(list);
-  if(EXTRA[n])app.append(extraBox(n));
+  if(EXTRA[n]&&+n!==ABS)app.append(extraBox(n)); // Abschluss-Check: Zusatzaufgaben erst nach der Auswertung
   view='station';
   let i=Math.min((state.prog||{})[n]||0,st.steps.length-1);
   if(jump!=null)i=jump;
