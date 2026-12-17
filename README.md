@@ -159,7 +159,7 @@ const VIDEOS={
 
 ## Entwicklung und Tests
 
-Der Lernpfad bleibt **eine einzige Datei** (`index.html`) ohne Build-Schritt. Sie funktioniert weiterhin offline, auch als lokal geöffnete Datei. `package.json` und `tests/` werden nur für die automatischen Tests gebraucht, nicht zum Benutzen.
+Der Lernpfad bleibt **eine einzige Datei** (`index.html`) ohne Build-Schritt. Sie funktioniert weiterhin offline, auch als lokal geöffnete Datei. Die Schrift (Lexend, SIL Open Font License) ist in die Datei eingebettet, es gibt also keine Anfragen an Schriftdienste. `package.json` und `tests/` werden nur für die automatischen Tests gebraucht, nicht zum Benutzen.
 
 **Tests lokal ausführen** (Node.js ab Version 20):
 
