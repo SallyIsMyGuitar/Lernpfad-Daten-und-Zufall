@@ -94,11 +94,15 @@ Alle Aufgaben, Merkkästen und Texte sind eigene Formulierungen. Es sind keine I
 
 **Über GitHub Pages:** im Repository unter *Settings → Pages* den Branch `main` und den Ordner `/ (root)` auswählen. Die Seite ist danach unter `https://<benutzername>.github.io/Lernpfad-Daten-und-Zufall/` erreichbar.
 
-**Lehrkraft-Ansicht:** Mit `?lehrer=1` an der Adresse (`…/index.html?lehrer=1`) sind alle Stationen freigeschaltet. Auf der Übersicht steht dann eine Tabelle mit den gültigen Kontrollcodes je Station und Punktzahl für ein wählbares Datum (für den Abschluss-Check je Punktzahl von 8 bis 16).
+**Lehrkraft-Ansicht:** Mit `?lehrer=1` an der Adresse (`…/index.html?lehrer=1`) sind alle Stationen freigeschaltet. Nur genau der Wert `1` schaltet frei, `?lehrer=0` oder `?lehrer` nicht. Die Ansicht ist in der Kopfzeile gelb als „Lehrkraft-Ansicht“ gekennzeichnet. Auf der Übersicht steht eine Tabelle mit den gültigen Kontrollcodes je Station und Punktzahl für ein wählbares Datum (für den Abschluss-Check je Punktzahl von 8 bis 16).
+
+**Kontrollcodes:** Der Code hängt von Station, Punktzahl und Datum ab. Ab dem 1. Januar 2027 fließt auch das Jahr ein, damit sich ein Code nicht im Folgejahr am selben Tag wiederholt. Für Daten vor 2027 gilt die bisherige Berechnung, vorhandene Check-in-Karten bleiben also gültig. Die Codes werden im Browser berechnet. Sie sind eine Plausibilitätsprüfung, kein Manipulationsschutz. Dafür wäre eine Lösung mit Server nötig.
 
 **Geteilte iPads:** Auf der Übersicht gibt es den Button „Fortschritt zurücksetzen“ (mit Sicherheitsabfrage). Er löscht alle gespeicherten Daten auf dem Gerät.
 
 **Fortsetzen:** Erledigte Schritte einer Station werden gespeichert. Nach dem Neuladen geht es beim nächsten offenen Schritt weiter.
+
+**Mehrere Tabs:** Jede Änderung liest zuerst den aktuellen Speicherstand und ändert nur ihren Teil. Ein zweiter Tab mit älterem Stand überschreibt deshalb keinen Fortschritt. Änderungen aus einem anderen Tab erscheinen auf der Übersicht, „Fortschritt zurücksetzen“ in einem Tab lädt die anderen Tabs neu. Kann der Browser nicht speichern (z. B. privates Surfen, voller Speicher), erscheint ein gelber Hinweis unter der Kopfzeile.
 
 ## Erklärvideos einbinden
 

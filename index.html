@@ -37,6 +37,9 @@ button.opt:hover:not(:disabled){border-color:var(--blue)}
 button.opt.ok{border-color:var(--green);background:#e8f8ee}
 button.opt.bad{border-color:var(--red);background:#fdecec;opacity:.8}
 button.opt.sel{border-color:var(--blue);background:#eef4ff;opacity:1}
+.warn{background:#fef3c7;border-bottom:3px solid #d97706;color:#78350f;padding:10px 16px;font-size:15px}
+.tbadge{background:#facc15;color:#422006;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.card.teacher{border:2px solid #facc15}
 .rule{display:block;font-size:13px;margin-top:4px}
 .fb{margin-top:8px;min-height:1px}.fb.ok{color:#166534}.fb.bad{color:#991b1b}
 input.num{font-size:18px;padding:9px 12px;border:2px solid var(--line);border-radius:10px;width:190px}
@@ -116,7 +119,8 @@ const VIDEOS={
   s8:{videoId:'',query:'Baumdiagramm Pfadregeln ohne Zurücklegen'}
 };
 const KEY='lernpfad-daten-und-zufall-v1';
-const TEACHER=new URLSearchParams(location.search).has('lehrer');
+// Lehrkraft-Ansicht nur mit ?lehrer=1 (nicht mit ?lehrer=0 oder leerem Parameter)
+const TEACHER=new URLSearchParams(location.search).get('lehrer')==='1';
 const ABS=7,ZUS=8; // Station 7 = Abschluss-Check, Station 8 = Zusatz Baumdiagramm
 
 /* ====== Helfer ====== */
@@ -194,13 +198,38 @@ function probNear(r,ans){
 }
 const PROB_RULE='Bruch genau angeben · Dezimalzahl mit mindestens 2 Nachkommastellen · Prozent mindestens auf ganze Prozent gerundet';
 
-let state={};
-try{state=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){state={};}
+/* ====== Speicherung ======
+   Der Fortschritt liegt im localStorage. Jede Änderung liest zuerst den aktuellen Speicherstand
+   und ändert nur den betroffenen Teil (update). So überschreibt ein zweiter geöffneter Tab mit
+   älterem Stand keine neueren Fortschritte. Änderungen aus anderen Tabs werden übernommen (storage-Ereignis). */
+const LS=(()=>{try{const k=KEY+'-test';localStorage.setItem(k,'1');localStorage.removeItem(k);return true;}catch(e){return false;}})();
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'?v:{};}catch(e){return {};}};
+let state=LS?load():{};
 // Generation: ändert sich beim Zurücksetzen. Ein anderer Tab mit veralteter Ansicht schreibt dann nicht mehr, sondern lädt neu.
 const GEN_KEY=KEY+'-gen';
 const readGen=()=>{try{return localStorage.getItem(GEN_KEY)||'';}catch(e){return '';}};
 let gen=readGen();
-function save(){try{if(readGen()!==gen){location.reload();return;}localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+let storeErr=!LS;
+function update(fn){
+  if(LS&&readGen()!==gen){location.reload();return;} // anderer Tab hat zurückgesetzt
+  const cur=LS?load():state;fn(cur);state=cur;
+  if(!LS)return showStoreErr();
+  try{localStorage.setItem(KEY,JSON.stringify(state));if(storeErr){storeErr=false;showStoreErr();}}catch(e){storeErr=true;showStoreErr();}
+}
+function showStoreErr(){
+  let el=document.getElementById('storeErr');
+  if(!storeErr){if(el)el.remove();return;}
+  if(!el){el=h('div',{id:'storeErr',class:'warn',role:'alert'},'⚠️ Dein Fortschritt kann auf diesem Gerät gerade nicht gespeichert werden (z. B. privates Surfen oder voller Speicher). Lass die Seite geöffnet. Wenn du sie schließt oder neu lädst, beginnst du von vorne. Zeige deine Check-in-Karten am besten sofort deiner Lehrkraft oder mache einen Screenshot.');document.querySelector('header.top').after(el);}
+}
+// Übungszähler zusammenführen: pro Niveau der größere Wert (zwei Tabs in derselben Station)
+const mergeNiv=(a,b)=>{const o={};['leicht','standard','plus'].forEach(k=>{o[k]=Math.max((a&&a[k])||0,(b&&b[k])||0);});return o;};
+let view='';
+window.addEventListener('storage',e=>{
+  if(e.key===GEN_KEY&&(e.newValue||'')!==gen){location.reload();return;}
+  if(e.key!==KEY&&e.key!==null)return;
+  state=load();applyWpfg();
+  if(view==='home')home();
+});
 /* ====== Wahlpflichtfächergruppe ======
    Die Kompetenzerwartungen sind in M9 (I), LB 8 und M9 (II/III), LB 7 wortgleich.
    Die Wahl ändert deshalb nur Beschriftungen, nicht die Aufgaben.
@@ -210,8 +239,11 @@ const URL_WPFG=(()=>{const v=(new URLSearchParams(location.search).get('wpfg')||
   return ({'1':'1','i':'1','23':'23','2':'23','3':'23','ii':'23','iii':'23','ii/iii':'23','2/3':'23'})[v]||null;})();
 const wpfg=()=>URL_WPFG||(WPFG[state.wpfg]?state.wpfg:null);
 const lpTag=()=>{const w=WPFG[wpfg()];return w?`M9 (${w.kurz}) · ${w.lb}`:'M9';};
-function applyWpfg(){const w=WPFG[wpfg()];document.title=`Lernpfad: Daten und Zufall (${w?'M9, WPFG '+w.kurz:'M9'})`;const e=document.getElementById('hWpfg');if(e)e.textContent=w?lpTag():'';}
+function applyWpfg(){const w=WPFG[wpfg()];document.title=`Lernpfad: Daten und Zufall (${w?'M9, WPFG '+w.kurz:'M9'})${TEACHER?' · Lehrkraft':''}`;const e=document.getElementById('hWpfg');if(e)e.textContent=w?lpTag():'';
+  if(TEACHER&&!document.getElementById('tBadge'))document.querySelector('header.top h1').after(h('span',{id:'tBadge',class:'tbadge',title:'Alle Stationen freigeschaltet'},'👩‍🏫 Lehrkraft-Ansicht'));}
 function resetAll(){gen=String(Date.now())+Math.random().toString(36).slice(2);state={};try{localStorage.removeItem(KEY);localStorage.setItem(GEN_KEY,gen);}catch(e){}}
+// Text sicher in HTML-Zeichenketten einsetzen (Benutzereingaben)
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 
 /* ====== Grafiken ====== */
 const COL={rot:'#ef4444',blau:'#3b82f6',gelb:'#facc15',grün:'#22c55e',lila:'#a855f7',orange:'#f97316'};
@@ -433,7 +465,7 @@ const NIV_NAMES={leicht:'leicht',standard:'standard',plus:'plus'};
 function nivText(c){if(!c)return '';const p=Object.keys(NIV_NAMES).filter(k=>c[k]).map(k=>`${c[k]}× ${NIV_NAMES[k]}`);return p.join(', ');}
 function practice(body,n,gens,need,done){
   let niv='leicht',fin=false;
-  state.niv=state.niv||{};const cnts={leicht:0,standard:0,plus:0,...(state.niv[n]||{})};
+  const cnts={leicht:0,standard:0,plus:0,...((state.niv||{})[n]||{})};
   let solved=cnts.leicht+cnts.standard+cnts.plus;
   const tabs=h('div',{class:'tabs'}),area=h('div'),cnt=h('div',{class:'muted'});
   const names={leicht:'🟢 leicht',standard:'🟡 standard',plus:'🔴 plus'};
@@ -454,7 +486,7 @@ function practice(body,n,gens,need,done){
     nxt.addEventListener('click',newTask);
     const onOk=()=>{if(ok||solShown)return;ok=true;
       const counts=t.kind==='mc'?tries===0:tries<=1;
-      if(counts){solved++;cnts[tNiv]++;state.niv[n]={...cnts};save();upd();}
+      if(counts){solved++;cnts[tNiv]++;update(s=>{s.niv=s.niv||{};s.niv[n]=mergeNiv(s.niv[n],cnts);});upd();}
       else area.append(h('div',{class:'fb','aria-live':'polite'},'Richtig – diese Aufgabe zählt aber nicht, weil du mehrere Versuche gebraucht hast. Schau dir den Lösungsweg an und probiere die nächste.'));
       showSol();nxt.style.display='';hintBtn.disabled=true;solveBtn.style.display='none';
       if(solved>=need&&!fin){fin=true;area.append(h('div',{class:'fb ok'},'🎉 Geschafft! Du kannst unten mit dem Exit-Ticket weitermachen oder weiter üben.'));done();}};
@@ -470,7 +502,14 @@ function practice(body,n,gens,need,done){
 
 /* ====== Exit-Ticket ====== */
 // Kontrollcode: Plausibilitätscheck (Station, Punktzahl, Datum) – kein Manipulationsschutz
-function codeFor(n,score,d){return String(((n*7919)+(score*104729)+((d.getMonth()+1)*31+d.getDate())*131)%9000+1000);}
+// Ab 2027 fließt das Jahr ein (vorher wiederholte sich ein Code jedes Jahr am selben Tag).
+// Für frühere Daten bleibt die alte Berechnung, damit vorhandene Check-in-Karten gültig bleiben.
+const CODE_V2=new Date(2027,0,1);
+function codeFor(n,score,d){
+  const tag=(d.getMonth()+1)*31+d.getDate();
+  if(d<CODE_V2)return String(((n*7919)+(score*104729)+tag*131)%9000+1000);
+  return String(((n*7919)+(score*104729)+(d.getFullYear()*372+tag)*131)%9000+1000);
+}
 // pools: pro Frage ein Array von Varianten; richtig ist immer options[0] (Anzeige wird gemischt)
 function exitTicket(body,n,pools,done){
   let idx=0,score=0,qs=[],log=[],prev=null;
@@ -511,8 +550,8 @@ function exitTicket(body,n,pools,done){
     box.append(rev);
     if(pass){
       const d=new Date(),code=codeFor(n,score,d),nv=nivText(state.niv&&state.niv[n]);
-      state[n]={score,date:d.toLocaleDateString('de-DE'),code,niv:nv};save();
-      box.append(h('div',{class:'checkin'},h('div',{html:`<b>${STATIONS[n].zusatz?'Zusatzstation':'Station '+n} geschafft!</b> – ${STATIONS[n].title}`}),h('div',{},`Exit-Ticket: ${score} von ${qs.length} · Datum: ${state[n].date}`),h('div',{},`Lehrplan: ${lpTag()}`),nv?h('div',{},`Geübt: ${nv}`):null,h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
+      const res={score,date:d.toLocaleDateString('de-DE'),code,niv:nv};update(s=>{s[n]=res;});
+      box.append(h('div',{class:'checkin'},h('div',{html:`<b>${STATIONS[n].zusatz?'Zusatzstation':'Station '+n} geschafft!</b> – ${STATIONS[n].title}`}),h('div',{},`Exit-Ticket: ${score} von ${qs.length} · Datum: ${res.date}`),h('div',{},`Lehrplan: ${lpTag()}`),nv?h('div',{},`Geübt: ${nv}`):null,h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
       done();
     }else{
       box.append(h('p',{},'Noch nicht ganz. Lies die Auswertung, schau dir die Erklärungen oben noch einmal an und übe weiter. Beim nächsten Versuch bekommst du neue Fragen.'));
@@ -648,7 +687,7 @@ function lineChart(series,total,cols,labels){
   series.forEach((pts,i)=>{if(!pts.length)return;const step=Math.max(1,Math.floor(pts.length/400));let d='';
     pts.forEach((p,j)=>{if(j%step&&j!==pts.length-1)return;d+=(d?'L':'M')+xs(p[0]).toFixed(1)+','+ys(p[1]).toFixed(1);});
     s+=`<path d="${d}" fill="none" stroke="${cols[i]}" stroke-width="2"/>`;});
-  return `<svg class="fig" viewBox="0 0 360 196" width="520" role="img" aria-label="Verlauf der relativen Häufigkeiten">${s}</svg>`+`<div class="legend">${labels.map((l,i)=>`<span><i style="background:${cols[i]}"></i>${l}</span>`).join('')}</div>`;
+  return `<svg class="fig" viewBox="0 0 360 196" width="520" role="img" aria-label="Verlauf der relativen Häufigkeiten">${s}</svg>`+`<div class="legend">${labels.map((l,i)=>`<span><i style="background:${cols[i]}"></i>${esc(l)}</span>`).join('')}</div>`;
 }
 function simExp(body,done){
   let key='reissnagel',cnt,n,hist,maxN=0;const MAX=5000;
@@ -1063,13 +1102,13 @@ function abschluss(body,done){
       h('p',{class:'muted',style:'margin-bottom:0'},weak.length?`Tipp: Lies zuerst die Merkkästen der Stationen ${weak.join(', ')} im Merkheft nach und löse dort noch einmal Übungsaufgaben.`:'Hervorragend – alle Stationen sicher!')));
     const rev=h('div',{class:'card',style:'margin:8px 0'},h('p',{class:'qt'},'Alle Aufgaben mit Lösungsweg'));
     tasks.forEach((t,k)=>{const det=h('details',{},h('summary',{html:`<b>${k+1}.</b> ${t.ok?'✓':'✗'} Station ${t.st} · ${t.ok?t.pts:0} / ${t.pts} ${t.pts===1?'Punkt':'Punkte'}`}),
-      h('div',{html:t.question}),h('div',{class:t.ok?'fb ok':'fb bad',html:`Deine Antwort: ${t.given}`+(t.ok?'':`<br>Richtig: ${ansText(t)}`)}),h('div',{class:'sol',html:t.solution}));
+      h('div',{html:t.question}),h('div',{class:t.ok?'fb ok':'fb bad',html:`Deine Antwort: ${t.kind==='mc'?t.given:esc(t.given)}`+(t.ok?'':`<br>Richtig: ${ansText(t)}`)}),h('div',{class:'sol',html:t.solution}));
       if(!t.ok)det.open=true;rev.append(h('div',{class:'q'},det));});
     box.append(rev);
     if(pass){
       const d=new Date(),code=codeFor(ABS,score,d);
-      state[ABS]={score,date:d.toLocaleDateString('de-DE'),code,niv:''};save();
-      box.append(h('div',{class:'checkin'},h('div',{html:`<b>Abschluss-Check geschafft!</b> – Daten und Zufall`}),h('div',{},`Ergebnis: ${score} von ${A7MAX} Punkten · Datum: ${state[ABS].date}`),h('div',{},`Lehrplan: ${lpTag()}`),h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
+      const res={score,date:d.toLocaleDateString('de-DE'),code,niv:''};update(s=>{s[ABS]=res;});
+      box.append(h('div',{class:'checkin'},h('div',{html:`<b>Abschluss-Check geschafft!</b> – Daten und Zufall`}),h('div',{},`Ergebnis: ${score} von ${A7MAX} Punkten · Datum: ${res.date}`),h('div',{},`Lehrplan: ${lpTag()}`),h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
       done();
     }else{
       box.append(h('p',{},`Du brauchst mindestens ${A7PASS} Punkte. Wiederhole die empfohlenen Stationen und starte den Abschluss-Check dann neu. Du bekommst neue Aufgaben.`));
@@ -1396,7 +1435,7 @@ function printArea(html){
   document.body.classList.add('printing');const end=()=>document.body.classList.remove('printing');window.addEventListener('afterprint',end,{once:true});window.print();setTimeout(end,4000);
 }
 function extraPage(){
-  app.innerHTML='';
+  view='extra';app.innerHTML='';
   app.append(h('div',{class:'card'},h('h2',{},'🧩 Zusatzaufgaben'),h('p',{class:'muted'},'Freiwillige Aufgaben zum Weiterüben – zu jeder freigeschalteten Station. Rechne im Heft, öffne bei Bedarf den Tipp und vergleiche mit der Lösung.')));
   const ks=Object.keys(EXTRA).filter(k=>unlocked(+k));
   if(!ks.length)app.append(h('div',{class:'card'},'Noch keine Zusatzaufgaben freigeschaltet.'));
@@ -1413,7 +1452,7 @@ function extraPage(){
 function unlocked(n){return TEACHER||n===1||(n===ZUS?!!state[5]:!!state[n-1]);}
 function chooseWpfg(){
   app.innerHTML='';
-  const pick=k=>{state.wpfg=k;save();applyWpfg();home();};
+  view='wpfg';const pick=k=>{update(s=>{s.wpfg=k;});applyWpfg();home();};
   app.append(h('div',{class:'card'},h('h2',{},'In welcher Wahlpflichtfächergruppe bist du?'),
     h('p',{class:'muted'},'Wenn du unsicher bist, frag deine Lehrkraft. Du kannst die Auswahl später auf der Übersicht ändern, dein Fortschritt bleibt erhalten.'),
     h('div',{class:'wchoice'},
@@ -1423,12 +1462,12 @@ function chooseWpfg(){
 }
 function home(){
   if(!wpfg())return chooseWpfg();
-  app.innerHTML='';
+  view='home';app.innerHTML='';
   const core=Object.keys(STATIONS).filter(k=>!STATIONS[k].zusatz),doneN=core.filter(k=>state[k]).length;
   app.append(h('div',{class:'card'},h('h2',{},'Daten und Zufall'),
     h('p',{html:'Du erarbeitest dieses Kapitel selbstständig. Du führst Zufallsexperimente durch, entdeckst Regeln, schreibst Merkkästen (<span style="background:#fff7d6;padding:0 6px;border:1px solid #e0b400;border-radius:4px">✏️ Merkheft</span>) in dein Merkheft ab, übst auf deinem Niveau und schließt jede Station mit einem Exit-Ticket ab.'}),
     h('p',{class:'muted'},'Du brauchst: Merkheft, Stift, Taschenrechner.'),
-    h('p',{class:'muted'},`Lehrplan: ${WPFG[wpfg()].lang} · Mathematik 9 · ${WPFG[wpfg()].lb} „Daten und Zufall“ `,URL_WPFG?null:h('button',{class:'btn sec',type:'button',style:'padding:2px 10px;font-size:14px',onclick:()=>{delete state.wpfg;save();applyWpfg();chooseWpfg();}},'ändern')),
+    h('p',{class:'muted'},`Lehrplan: ${WPFG[wpfg()].lang} · Mathematik 9 · ${WPFG[wpfg()].lb} „Daten und Zufall“ `,URL_WPFG?null:h('button',{class:'btn sec',type:'button',style:'padding:2px 10px;font-size:14px',onclick:()=>{update(s=>{delete s.wpfg;});applyWpfg();chooseWpfg();}},'ändern')),
     h('div',{class:'pb'},h('i',{style:`width:${doneN/core.length*100}%`})),h('p',{class:'muted'},`${doneN} von ${core.length} Stationen geschafft`)));
   const hasData=Object.keys(state).some(k=>k!=='wpfg');
   const list=h('div',{class:'stations'});
@@ -1441,7 +1480,7 @@ function home(){
   window.scrollTo(0,0);
 }
 function teacherCard(){
-  const card=h('div',{class:'card'},h('h3',{},'Lehrkraft-Ansicht'),h('p',{class:'muted'},'Alle Stationen sind freigeschaltet. Gültige Kontrollcodes für das gewählte Datum:'));
+  const card=h('div',{class:'card teacher'},h('h3',{},'Lehrkraft-Ansicht'),h('p',{class:'muted'},'Alle Stationen sind freigeschaltet (Link mit ?lehrer=1). Die Kontrollcodes sind eine Plausibilitätsprüfung für die Check-in-Karten, kein Manipulationsschutz: Sie werden im Browser berechnet. Gültige Kontrollcodes für das gewählte Datum:'));
   const inp=h('input',{type:'date',class:'num',style:'width:auto'}),out=h('div');
   const d0=new Date();inp.value=`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
   const drawT=()=>{const [y,m,d]=inp.value.split('-').map(Number);out.innerHTML='';if(!y)return;const dt=new Date(y,m-1,d);
@@ -1459,14 +1498,14 @@ function station(n){
   app.append(h('div',{class:'card'},h('h2',{},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('p',{class:'muted',html:'<b>Ziel:</b> '+st.komp})));
   const list=h('div');app.append(list);
   if(EXTRA[n])app.append(extraBox(n));
-  state.prog=state.prog||{};
-  let i=Math.min(state.prog[n]||0,st.steps.length-1);
-  if(i===0&&state.niv){delete state.niv[n];save();}
+  view='station';
+  let i=Math.min((state.prog||{})[n]||0,st.steps.length-1);
+  if(i===0&&state.niv&&state.niv[n])update(s=>{if(s.niv)delete s.niv[n];});
   for(let k=0;k<i;k++){const step=st.steps[k],body=h('div');
     const show=h('button',{class:'btn sec',type:'button'},'Noch einmal ansehen');
     show.addEventListener('click',()=>{show.remove();step.render(body,()=>{});});
     list.append(h('section',{class:'step done'},h('h3',{},`${k+1}. ${step.title}`),h('p',{class:'muted',style:'margin:0'},'Bereits erledigt.'),show,body));}
-  const setProg=v=>{if(v>=st.steps.length)delete state.prog[n];else state.prog[n]=v;save();};
+  const setProg=v=>update(s=>{s.prog=s.prog||{};if(v>=st.steps.length)delete s.prog[n];else s.prog[n]=Math.max(s.prog[n]||0,v);});
   function next(){
     if(i>=st.steps.length){setProg(i);list.append(h('div',{class:'card'},h('button',{class:'btn',type:'button',onclick:home},'Zur Übersicht')));return;}
     const step=st.steps[i++];const body=h('div');const card=h('section',{class:'step'},h('h3',{},`${i}. ${step.title}`),body);list.append(card);
@@ -1477,7 +1516,7 @@ function station(n){
   const startAt=i;next();if(startAt===0)window.scrollTo(0,0);
 }
 function merkheft(){
-  app.innerHTML='';
+  view='merk';app.innerHTML='';
   app.append(h('div',{class:'card'},h('h2',{},'📒 Merkheft-Einträge'),h('p',{class:'muted'},'Hier findest du alle Merkkästen der geschafften Stationen zum Nachlesen oder Ausdrucken.')));
   const ns=Object.keys(MERK).filter(k=>state[k]||TEACHER);
   if(!ns.length)app.append(h('div',{class:'card'},'Noch keine Einträge – schließe zuerst eine Station ab.'));
@@ -1489,6 +1528,7 @@ document.getElementById('bHome').addEventListener('click',home);
 document.getElementById('bMerk').addEventListener('click',merkheft);
 document.getElementById('bExtra').addEventListener('click',extraPage);
 applyWpfg();
+showStoreErr();
 home();
 </script>
 </body>
