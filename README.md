@@ -119,7 +119,16 @@ Alle Aufgaben, Merkkästen und Texte sind eigene Formulierungen. Es sind keine I
 
 **Geteilte iPads:** Auf der Übersicht gibt es den Button „Fortschritt zurücksetzen“ (mit Sicherheitsabfrage). Er löscht alle gespeicherten Daten auf dem Gerät.
 
-**Fortsetzen:** Erledigte Schritte einer Station werden gespeichert. Nach dem Neuladen geht es beim nächsten offenen Schritt weiter.
+**Fortsetzen:** Erledigte Schritte einer Station werden gespeichert. Nach dem Neuladen geht es beim nächsten offenen Schritt weiter. Die Übersicht zeigt je Station einen Fortschrittsbalken in Prozent, den Status (abgeschlossen, fortsetzen bei Schritt …, gesperrt), die Exit-Ticket-Punkte und die geübten Niveaus. Oben steht ein Button „Fortsetzen“ für die zuletzt bearbeitete Station.
+
+**Wiederholen:** Eine abgeschlossene Station lässt sich von vorne durcharbeiten oder gezielt wiederholen („Direkt zu ‚Üben‘“ bzw. „Direkt zum Exit-Ticket“). Die Check-in-Karte bleibt dabei erhalten, bis ein neues Exit-Ticket bestanden ist.
+
+**Smartphone, iPad, Barrierefreiheit:**
+- Geprüft bei 320, 390, 768, 1024 und 1440 px Breite ohne seitenweites horizontales Scrollen. Breite Tabellen scrollen auf kleinen Bildschirmen in sich.
+- Rote, grüne und gelbe Felder und Kugeln haben zusätzlich ein Muster (Streifen, Punkte, Querstriche), Linien im Verlaufsdiagramm unterschiedliche Strichart.
+- Glücksräder, Urnen, Baumdiagramme und Verlaufsdiagramme haben eine Textbeschreibung für Screenreader. Alle Eingabefelder sind beschriftet, Mengenbausteine und Niveau-Wahl melden ihren Zustand (`aria-pressed`).
+- Bedienung vollständig per Tastatur, sichtbarer Fokusrahmen. Nach einem Aufgabenwechsel springt der Fokus zur neuen Aufgabe.
+- Ist am Gerät „Bewegung reduzieren“ eingestellt, scrollt die Seite ohne Animation.
 
 **Mehrere Tabs:** Jede Änderung liest zuerst den aktuellen Speicherstand und ändert nur ihren Teil. Ein zweiter Tab mit älterem Stand überschreibt deshalb keinen Fortschritt. Änderungen aus einem anderen Tab erscheinen auf der Übersicht, „Fortschritt zurücksetzen“ in einem Tab lädt die anderen Tabs neu. Kann der Browser nicht speichern (z. B. privates Surfen, voller Speicher), erscheint ein gelber Hinweis unter der Kopfzeile.
 
