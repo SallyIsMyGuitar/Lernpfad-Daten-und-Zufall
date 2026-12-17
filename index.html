@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lernpfad: Daten und Zufall (M9, WPF II/III)</title>
+<title>Lernpfad: Daten und Zufall (M9)</title>
 <style>
 :root{--ink:#1f2937;--mut:#6b7280;--bg:#f4f6fb;--card:#fff;--line:#e5e7eb;--blue:#2563eb;--green:#16a34a;--orange:#ea580c;--red:#dc2626;--merk:#fff7d6;--merkline:#e0b400}
 *{box-sizing:border-box}
@@ -63,6 +63,8 @@ table.t input{width:70px;font-size:16px;padding:4px 6px;border:2px solid var(--l
 .tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
 svg.fig{max-width:100%;height:auto;display:block;margin:6px auto;background:#fff;border:1px solid var(--line);border-radius:10px}
 .pb{height:10px;background:#e5e7eb;border-radius:999px;overflow:hidden}.pb i{display:block;height:100%;background:var(--green)}
+.wtag{font-size:.6em;font-weight:600;opacity:.85;white-space:nowrap}
+.wchoice{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
 .checkin{border:3px dashed var(--green);border-radius:14px;padding:14px;background:#f0fdf4;margin:12px 0}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:700;letter-spacing:2px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:15px;justify-content:center}
@@ -89,7 +91,7 @@ details summary{cursor:pointer}
 </head>
 <body>
 <header class="top">
-  <h1>Lernpfad · Daten und Zufall</h1>
+  <h1>Lernpfad · Daten und Zufall <span id="hWpfg" class="wtag"></span></h1>
   <button id="bHome" type="button">Übersicht</button>
   <button id="bMerk" type="button">📒 Merkheft-Einträge</button>
   <button id="bExtra" type="button">🧩 Zusatzaufgaben</button>
@@ -167,6 +169,16 @@ const GEN_KEY=KEY+'-gen';
 const readGen=()=>{try{return localStorage.getItem(GEN_KEY)||'';}catch(e){return '';}};
 let gen=readGen();
 function save(){try{if(readGen()!==gen){location.reload();return;}localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+/* ====== Wahlpflichtfächergruppe ======
+   Die Kompetenzerwartungen sind in M9 (I), LB 8 und M9 (II/III), LB 7 wortgleich.
+   Die Wahl ändert deshalb nur Beschriftungen, nicht die Aufgaben.
+   Feste Vorgabe per Link: ?wpfg=1 bzw. ?wpfg=23 (dann keine Abfrage). */
+const WPFG={'1':{kurz:'I',lang:'Wahlpflichtfächergruppe I',lb:'Lernbereich 8'},'23':{kurz:'II/III',lang:'Wahlpflichtfächergruppe II/III',lb:'Lernbereich 7'}};
+const URL_WPFG=(()=>{const v=(new URLSearchParams(location.search).get('wpfg')||'').trim().toLowerCase();
+  return ({'1':'1','i':'1','23':'23','2':'23','3':'23','ii':'23','iii':'23','ii/iii':'23','2/3':'23'})[v]||null;})();
+const wpfg=()=>URL_WPFG||(WPFG[state.wpfg]?state.wpfg:null);
+const lpTag=()=>{const w=WPFG[wpfg()];return w?`M9 (${w.kurz}) · ${w.lb}`:'M9';};
+function applyWpfg(){const w=WPFG[wpfg()];document.title=`Lernpfad: Daten und Zufall (${w?'M9, WPFG '+w.kurz:'M9'})`;const e=document.getElementById('hWpfg');if(e)e.textContent=w?lpTag():'';}
 function resetAll(){gen=String(Date.now())+Math.random().toString(36).slice(2);state={};try{localStorage.removeItem(KEY);localStorage.setItem(GEN_KEY,gen);}catch(e){}}
 
 /* ====== Grafiken ====== */
@@ -468,7 +480,7 @@ function exitTicket(body,n,pools,done){
     if(pass){
       const d=new Date(),code=codeFor(n,score,d),nv=nivText(state.niv&&state.niv[n]);
       state[n]={score,date:d.toLocaleDateString('de-DE'),code,niv:nv};save();
-      box.append(h('div',{class:'checkin'},h('div',{html:`<b>${STATIONS[n].zusatz?'Zusatzstation':'Station '+n} geschafft!</b> – ${STATIONS[n].title}`}),h('div',{},`Exit-Ticket: ${score} von ${qs.length} · Datum: ${state[n].date}`),nv?h('div',{},`Geübt: ${nv}`):null,h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
+      box.append(h('div',{class:'checkin'},h('div',{html:`<b>${STATIONS[n].zusatz?'Zusatzstation':'Station '+n} geschafft!</b> – ${STATIONS[n].title}`}),h('div',{},`Exit-Ticket: ${score} von ${qs.length} · Datum: ${state[n].date}`),h('div',{},`Lehrplan: ${lpTag()}`),nv?h('div',{},`Geübt: ${nv}`):null,h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
       done();
     }else{
       box.append(h('p',{},'Noch nicht ganz. Lies die Auswertung, schau dir die Erklärungen oben noch einmal an und übe weiter. Beim nächsten Versuch bekommst du neue Fragen.'));
@@ -997,7 +1009,7 @@ function abschluss(body,done){
     if(pass){
       const d=new Date(),code=codeFor(ABS,score,d);
       state[ABS]={score,date:d.toLocaleDateString('de-DE'),code,niv:''};save();
-      box.append(h('div',{class:'checkin'},h('div',{html:`<b>Abschluss-Check geschafft!</b> – Daten und Zufall`}),h('div',{},`Ergebnis: ${score} von ${A7MAX} Punkten · Datum: ${state[ABS].date}`),h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
+      box.append(h('div',{class:'checkin'},h('div',{html:`<b>Abschluss-Check geschafft!</b> – Daten und Zufall`}),h('div',{},`Ergebnis: ${score} von ${A7MAX} Punkten · Datum: ${state[ABS].date}`),h('div',{},`Lehrplan: ${lpTag()}`),h('div',{html:`Kontrollcode: <span class="code">${code}</span>`}),h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).')));
       done();
     }else{
       box.append(h('p',{},`Du brauchst mindestens ${A7PASS} Punkte. Wiederhole die empfohlenen Stationen und starte den Abschluss-Check dann neu. Du bekommst neue Aufgaben.`));
@@ -1332,28 +1344,40 @@ function extraPage(){
   const cb=h('input',{type:'checkbox',id:'xprSol'});
   if(ks.length)app.append(h('div',{class:'card'},h('label',{for:'xprSol',style:'cursor:pointer'},cb,' Tipps und Lösungen mitdrucken'),h('br'),h('button',{class:'btn',type:'button',onclick:()=>{
     const ws=cb.checked;
-    printArea('<h2>Zusatzaufgaben · Daten und Zufall</h2>'+ks.map(k=>`<h3>${extraTitle(k)}</h3>`+EXTRA[k].map((a,i)=>`<div class="xa"><p><b>Aufgabe ${i+1}</b> (${a.n})</p><div>${a.q}</div>${ws?`<div class="hint">Tipp: ${a.tip}</div><div class="sol">${a.sol}</div>`:''}</div>`).join('')).join(''));
+    printArea(`<h2>Zusatzaufgaben · Daten und Zufall · ${lpTag()}</h2>`+ks.map(k=>`<h3>${extraTitle(k)}</h3>`+EXTRA[k].map((a,i)=>`<div class="xa"><p><b>Aufgabe ${i+1}</b> (${a.n})</p><div>${a.q}</div>${ws?`<div class="hint">Tipp: ${a.tip}</div><div class="sol">${a.sol}</div>`:''}</div>`).join('')).join(''));
   }},'🖨 Drucken / Als PDF sichern')));
   window.scrollTo(0,0);
 }
 
 /* ====== Ansichten ====== */
 function unlocked(n){return TEACHER||n===1||(n===ZUS?!!state[5]:!!state[n-1]);}
+function chooseWpfg(){
+  app.innerHTML='';
+  const pick=k=>{state.wpfg=k;save();applyWpfg();home();};
+  app.append(h('div',{class:'card'},h('h2',{},'In welcher Wahlpflichtfächergruppe bist du?'),
+    h('p',{class:'muted'},'Wenn du unsicher bist, frag deine Lehrkraft. Du kannst die Auswahl später auf der Übersicht ändern, dein Fortschritt bleibt erhalten.'),
+    h('div',{class:'wchoice'},
+      h('button',{class:'btn',type:'button',onclick:()=>pick('1')},'Wahlpflichtfächergruppe I'),
+      h('button',{class:'btn',type:'button',onclick:()=>pick('23')},'Wahlpflichtfächergruppe II/III'))));
+  window.scrollTo(0,0);
+}
 function home(){
+  if(!wpfg())return chooseWpfg();
   app.innerHTML='';
   const core=Object.keys(STATIONS).filter(k=>!STATIONS[k].zusatz),doneN=core.filter(k=>state[k]).length;
   app.append(h('div',{class:'card'},h('h2',{},'Daten und Zufall'),
     h('p',{html:'Du erarbeitest dieses Kapitel selbstständig. Du führst Zufallsexperimente durch, entdeckst Regeln, schreibst Merkkästen (<span style="background:#fff7d6;padding:0 6px;border:1px solid #e0b400;border-radius:4px">✏️ Merkheft</span>) in dein Merkheft ab, übst auf deinem Niveau und schließt jede Station mit einem Exit-Ticket ab.'}),
     h('p',{class:'muted'},'Du brauchst: Merkheft, Stift, Taschenrechner.'),
+    h('p',{class:'muted'},`Lehrplan: ${WPFG[wpfg()].lang} · Mathematik 9 · ${WPFG[wpfg()].lb} „Daten und Zufall“ `,URL_WPFG?null:h('button',{class:'btn sec',type:'button',style:'padding:2px 10px;font-size:14px',onclick:()=>{delete state.wpfg;save();applyWpfg();chooseWpfg();}},'ändern')),
     h('div',{class:'pb'},h('i',{style:`width:${doneN/core.length*100}%`})),h('p',{class:'muted'},`${doneN} von ${core.length} Stationen geschafft`)));
-  const hasData=Object.keys(state).length>0;
+  const hasData=Object.keys(state).some(k=>k!=='wpfg');
   const list=h('div',{class:'stations'});
   Object.keys(STATIONS).forEach(k=>{const n=+k,st=STATIONS[n];if(st.zusatz)list.append(h('p',{class:'muted',style:'margin:14px 0 4px'},'Zusatz (freiwillig, Ausblick auf Klasse 10, ab Station 5 freigeschaltet, zählt nicht für den Abschluss-Check):'));
     const b=h('button',{class:'stn'+(state[n]?' ok':''),type:'button'},h('div',{class:'nr'},state[n]?'✓':(st.zusatz?'Z':String(n))),h('div',{},h('div',{class:'t'},st.title),h('div',{class:'s'},st.komp)));if(!unlocked(n))b.disabled=true;b.addEventListener('click',()=>station(n));list.append(b);});
   app.append(list);
   if(TEACHER)app.append(teacherCard());
   if(hasData)app.append(h('div',{class:'card'},h('p',{class:'muted',style:'margin-top:0'},'Arbeitest du an einem geteilten iPad? Dann setze am Ende deinen Fortschritt zurück, damit die nächste Person von vorne beginnt.'),
-    h('button',{class:'btn sec',type:'button',onclick:()=>{if(confirm('Wirklich den gesamten Fortschritt auf diesem Gerät löschen? Check-in-Karten und Merkheft-Freischaltungen gehen verloren.')){resetAll();home();}}},'🗑 Fortschritt zurücksetzen')));
+    h('button',{class:'btn sec',type:'button',onclick:()=>{if(confirm('Wirklich den gesamten Fortschritt auf diesem Gerät löschen? Check-in-Karten und Merkheft-Freischaltungen gehen verloren.')){resetAll();applyWpfg();home();}}},'🗑 Fortschritt zurücksetzen')));
   window.scrollTo(0,0);
 }
 function teacherCard(){
@@ -1398,12 +1422,13 @@ function merkheft(){
   const ns=Object.keys(MERK).filter(k=>state[k]||TEACHER);
   if(!ns.length)app.append(h('div',{class:'card'},'Noch keine Einträge – schließe zuerst eine Station ab.'));
   ns.forEach(k=>app.append(h('div',{class:'merk'},h('span',{class:'tag'},STATIONS[k].zusatz?'Zusatz':`Station ${k}`),h('div',{html:MERK[k].html}))));
-  if(ns.length)app.append(h('button',{class:'btn',type:'button',onclick:()=>printArea('<h2>Merkheft-Einträge · Daten und Zufall</h2>'+ns.map(k=>`<div class="merk"><div class="tag">${STATIONS[k].zusatz?'Zusatz':'Station '+k}: ${MERK[k].title}</div>${MERK[k].html}</div>`).join(''))},'🖨 Drucken / Als PDF sichern'));
+  if(ns.length)app.append(h('button',{class:'btn',type:'button',onclick:()=>printArea(`<h2>Merkheft-Einträge · Daten und Zufall · ${lpTag()}</h2>`+ns.map(k=>`<div class="merk"><div class="tag">${STATIONS[k].zusatz?'Zusatz':'Station '+k}: ${MERK[k].title}</div>${MERK[k].html}</div>`).join(''))},'🖨 Drucken / Als PDF sichern'));
   window.scrollTo(0,0);
 }
 document.getElementById('bHome').addEventListener('click',home);
 document.getElementById('bMerk').addEventListener('click',merkheft);
 document.getElementById('bExtra').addEventListener('click',extraPage);
+applyWpfg();
 home();
 </script>
 </body>

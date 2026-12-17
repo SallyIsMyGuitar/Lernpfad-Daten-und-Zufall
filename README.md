@@ -1,6 +1,6 @@
 # Lernpfad: Daten und Zufall
 
-Interaktiver Lernpfad für die **9. Jahrgangsstufe, Wahlpflichtfächergruppe II/III (Mathematik, Realschule Bayern)**, LehrplanPLUS M9 (II/III), **Lernbereich 7 „Daten und Zufall“** (ca. 9 Std.). Die Kompetenzerwartungen sind wortgleich mit M9 (I), Lernbereich 8. Die Schülerinnen und Schüler erarbeiten das Kapitel selbstständig. Sie führen Zufallsexperimente durch oder simulieren sie, entdecken Regeln selbst und üben auf ihrem Niveau.
+Interaktiver Lernpfad für die **9. Jahrgangsstufe (Mathematik, Realschule Bayern)**, LehrplanPLUS **M9 (I), Lernbereich 8** und **M9 (II/III), Lernbereich 7 „Daten und Zufall“** (je ca. 9 Std.). Die Kompetenzerwartungen beider Wahlpflichtfächergruppen sind wortgleich. Beim ersten Öffnen wählen die Schülerinnen und Schüler ihre Wahlpflichtfächergruppe (siehe „Wahlpflichtfächergruppe“). Die Schülerinnen und Schüler erarbeiten das Kapitel selbstständig. Sie führen Zufallsexperimente durch oder simulieren sie, entdecken Regeln selbst und üben auf ihrem Niveau.
 
 Der Lernpfad eignet sich für einen Projekttag mit echten Experimenten (Kronkorken, Reißnagel, Legostein, Schnüre). Er funktioniert aber auch allein, weil alle Experimente zusätzlich simuliert werden.
 
@@ -24,20 +24,20 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 
 ## Stationen
 
-| Nr. | Station | Kompetenzerwartung (LehrplanPLUS M9 II/III, LB 7) | Stand |
+| Nr. | Station | Kompetenzerwartung (LehrplanPLUS M9 (I) LB 8 / M9 (II/III) LB 7) | Stand |
 |---|---|---|---|
-| 1 | Zufallsexperimente und Häufigkeiten: digitaler Würfel mit Strichliste, absolute und relative Häufigkeit | Wiederholung aus M8 (II/III), LB 6 | in Prüfung |
+| 1 | Zufallsexperimente und Häufigkeiten: digitaler Würfel mit Strichliste, absolute und relative Häufigkeit | Wiederholung aus Jgst. 8 (II/III: LB 6; I: Lernbereich ungeprüft) | in Prüfung |
 | 2 | Das Gesetz der großen Zahlen: Simulation (Reißnagel, Kronkorken, Legostein, Münze, Würfel) mit Verlaufsdiagramm, optional eigene Versuchsreihe eintragen, Lückentext | empirisches Gesetz der großen Zahlen beschreiben | in Prüfung |
 | 3 | Der Ergebnisraum Ω | Ergebnisraum bilden | in Prüfung |
 | 4 | Ereignis und Gegenereignis als Teilmengen, unmögliches und sicheres Ereignis | Ereignisse und Gegenereignisse als Teilmengen darstellen | in Prüfung |
 | 5 | Wahrscheinlichkeit nach Laplace, P(Ē) = 1 − P(E), Abgrenzung von „Chance 1 zu 5“ und „fifty-fifty“ | Laplace-Wahrscheinlichkeit benutzen und abgrenzen; Wahrscheinlichkeiten berechnen | in Prüfung |
 | 6 | Schätzen, begründen, vergleichen: Glücksräder (erst schätzen, dann rechnen), Kreise aus Schnüren, Schweinewürfeln | Wahrscheinlichkeiten abschätzen, begründen und mit der Berechnung vergleichen | in Prüfung |
 | 7 | Abschluss-Check | alle | in Prüfung |
-| Z | Zusatz: Baumdiagramm und Pfadregeln (zweimal ziehen mit und ohne Zurücklegen) | **Ausblick auf M10 (II/III), LB 5** – nicht Teil von M9 | in Prüfung |
+| Z | Zusatz: Baumdiagramm und Pfadregeln (zweimal ziehen mit und ohne Zurücklegen) | **Ausblick auf Jgst. 10** (II/III: LB 5; I: Lernbereich ungeprüft) – nicht Teil von M9 | in Prüfung |
 
 **Abschluss-Check (Station 7):** 12 zufällig erzeugte Aufgaben aus den Stationen 1–6 mit insgesamt 16 Punkten (je 1 oder 2 Punkte), ein Versuch pro Aufgabe. Die Rückmeldung kommt erst in der Auswertung. Bestanden ab 8 Punkten (50 %). Die Auswertung zeigt die Punkte je Station mit Wiederholungsempfehlung und alle Aufgaben mit Lösungsweg. Keine Note.
 
-**Zusatzstation Baumdiagramm:** Mehrstufige Zufallsexperimente, Baumdiagramme mit Pfadwahrscheinlichkeiten und die Pfadregeln stehen laut LehrplanPLUS erst in M10 (II/III), LB 5. Die Station ist deshalb freiwillig. Sie wird nach Station 5 freigeschaltet und zählt nicht für den Abschluss-Check.
+**Zusatzstation Baumdiagramm:** Mehrstufige Zufallsexperimente, Baumdiagramme mit Pfadwahrscheinlichkeiten und die Pfadregeln stehen laut LehrplanPLUS erst in M10 (II/III), LB 5. Auch in M10 (I) gehören sie zu „Daten und Zufall“ (vgl. ISB-Beispielaufgaben zur Abschlussprüfung I). Die Station ist deshalb freiwillig. Sie wird nach Station 5 freigeschaltet und zählt nicht für den Abschluss-Check.
 
 ## Zusatzaufgaben
 
@@ -72,6 +72,14 @@ Alle Aufgaben, Merkkästen und Texte sind eigene Formulierungen. Es sind keine I
 - [ ] **Modellwerte** für Kronkorken, Legostein und Schwein mit echten Klassendaten abgleichen
 - [ ] Regressionstests (wie im Lernpfad „Rechtwinklige Dreiecke“) ergänzen
 
+## Wahlpflichtfächergruppe
+
+- Beim ersten Öffnen fragt der Lernpfad: „Wahlpflichtfächergruppe I“ oder „II/III“. Die Wahl wird gespeichert und lässt sich auf der Übersicht über „ändern“ wechseln. Der Fortschritt bleibt dabei erhalten.
+- **Fester Link je Klasse:** `…/index.html?wpfg=1` (Gruppe I) bzw. `…/index.html?wpfg=23` (Gruppe II/III). Dann entfällt die Abfrage, und die Gruppe lässt sich nicht ändern. Kombinierbar mit der Lehrkraft-Ansicht: `?wpfg=1&lehrer=1`.
+- Die Gruppe erscheint in der Kopfzeile, auf der Übersicht, auf den Check-in-Karten und auf den Ausdrucken (Merkheft, Zusatzaufgaben).
+- Da die Kompetenzerwartungen wortgleich sind, sind Aufgaben, Exit-Tickets, Abschluss-Check und Kontrollcodes für beide Gruppen gleich.
+- „Fortschritt zurücksetzen“ löscht auch die gewählte Gruppe (geteilte iPads).
+
 ## Nutzung
 
 **Lokal:** `index.html` im Browser öffnen.
@@ -98,7 +106,7 @@ const VIDEOS={
 ## Datenschutz
 
 - Es werden keine Namen oder Konten abgefragt und keine Daten an einen Server gesendet.
-- Der Fortschritt (Station, erledigte Schritte, geübtes Niveau, Ergebnis, Datum, Kontrollcode) liegt nur im `localStorage` des jeweiligen Browsers und lässt sich auf der Übersicht löschen.
+- Der Fortschritt (Wahlpflichtfächergruppe, Station, erledigte Schritte, geübtes Niveau, Ergebnis, Datum, Kontrollcode) liegt nur im `localStorage` des jeweiligen Browsers und lässt sich auf der Übersicht löschen.
 - Der Kontrollcode auf der Check-in-Karte ist ein Plausibilitätscheck, kein Manipulationsschutz.
 - Externe Inhalte werden nur beim Klick auf den YouTube-Link oder bei eingetragener Video-ID geladen.
 
