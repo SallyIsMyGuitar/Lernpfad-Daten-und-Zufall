@@ -165,6 +165,8 @@ const VIDEOS={
 - Aufgaben werden im Browser zufällig erzeugt, Lösungswege werden aus denselben Werten berechnet.
 - Glücksräder, Urnen, Baumdiagramme und Verlaufsdiagramme sind SVG und werden im Code erzeugt.
 
+Bericht zur Überarbeitung nach dem Projektauftrag (Änderungen, Kompetenzmatrix, Testprotokoll, offene Entscheidungen): [`docs/projektauftrag-bericht.md`](docs/projektauftrag-bericht.md).
+
 ## Entwicklung und Tests
 
 Der Lernpfad bleibt **eine einzige Datei** (`index.html`) ohne Build-Schritt. Sie funktioniert weiterhin offline, auch als lokal geöffnete Datei. Die Schrift (Lexend, SIL Open Font License) ist in die Datei eingebettet, es gibt also keine Anfragen an Schriftdienste. `package.json` und `tests/` werden nur für die automatischen Tests gebraucht, nicht zum Benutzen.
