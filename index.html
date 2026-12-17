@@ -433,10 +433,12 @@ absolute Häufigkeit: 12 &nbsp;·&nbsp; relative Häufigkeit: ${fr(12,50)} = 0,2
 2:{title:'Das empirische Gesetz der großen Zahlen',html:`
 <div class="mh">Das empirische Gesetz der großen Zahlen</div>
 <p>Bei einem <b>regelmäßigen</b> Zufallsgerät (z. B. Münze, Spielwürfel) kann man die Wahrscheinlichkeit vorher überlegen. Bei einem <b>unregelmäßigen</b> Zufallsgerät (z. B. Reißnagel, Kronkorken, Legostein) geht das nicht.</p>
-<p><b>Empirisches Gesetz der großen Zahlen:</b> Je öfter man ein Zufallsexperiment durchführt, desto weniger schwankt die relative Häufigkeit eines Ergebnisses. Sie stabilisiert sich um einen festen Wert.</p>
+<p><b>Empirisches Gesetz der großen Zahlen:</b> Je öfter man ein Zufallsexperiment durchführt, desto weniger schwankt <b>in der Regel</b> die relative Häufigkeit eines Ergebnisses. Sie stabilisiert sich um einen festen Wert. Das ist eine langfristige Tendenz, keine Garantie für eine einzelne Versuchsreihe.</p>
 <p>Die relative Häufigkeit nach einer <b>großen Anzahl</b> von Versuchen ist ein <b>Schätzwert für die Wahrscheinlichkeit</b>.</p>
+<p><b>Erwartete Anzahl</b> ≈ Wahrscheinlichkeit · Anzahl der Durchführungen. Sie ist ein Richtwert: Das tatsächliche Ergebnis schwankt um diesen Wert.</p>
 <div class="ex"><b>Beispiel:</b> Ein Reißnagel landet bei 1000 Würfen 612-mal auf dem Rücken.<br>
-Schätzwert: P(Rücken) ≈ ${fr(612,1000)} ≈ 0,61 = 61 %</div>`},
+Schätzwert: P(Rücken) ≈ ${fr(612,1000)} ≈ 0,61 = 61 %<br>
+Bei 200 weiteren Würfen erwartet man ungefähr 0,61 · 200 ≈ 122-mal „Rücken“.</div>`},
 3:{title:'Der Ergebnisraum',html:`
 <div class="mh">Der Ergebnisraum Ω</div>
 <p>Die Menge aller möglichen Ergebnisse eines Zufallsexperiments heißt <b>Ergebnisraum Ω</b> (sprich: Omega).</p>
@@ -778,7 +780,9 @@ const FREQCTX=[
   n=>({t:`Ein Glücksrad wird ${n}-mal gedreht.`,e:'„Rot“',p:.3}),
   n=>({t:`Ein Kronkorken wird ${n}-mal geworfen.`,e:'„Kante“',p:MW('kronkorken',1)})
 ];
-const freqK=(n,p)=>Math.max(1,Math.min(n-1,Math.round(n*p+(rand()-.5)*n*.12)));
+// Glaubwürdige Häufigkeiten: wirklich n-mal mit der Wahrscheinlichkeit p „werfen“ (Binomialverteilung), passend zum Gerät
+const binom=(n,p)=>{let k=0;for(let i=0;i<n;i++)if(rand()<p)k++;return k;};
+const freqK=(n,p)=>Math.max(1,Math.min(n-1,binom(n,p)));
 function s1leicht(){
   const n=pick([20,25,40,50,80,100,200]),c=pick(FREQCTX)(n),k=freqK(n,c.p);
   return {kind:'prob',answer:k/n,ansText:probChain(k,n),question:`${c.t} Dabei tritt ${k}-mal ${c.e} ein. Berechne die relative Häufigkeit für ${c.e}.`,
@@ -787,9 +791,10 @@ function s1leicht(){
 }
 function s1standard(){
   if(rand()<.5){
-    const n=pick([20,25,40,50,80,200,250,400]);let k;
-    do{k=rint(Math.round(n*.1),Math.round(n*.5));}while((k*1000)%n!==0); // Prozentwert mit höchstens einer Nachkommastelle
-    const c=pick(FREQCTX)(n),pc=k*100/n;
+    const n=pick([20,25,40,50,80,200,250,400]),c=pick(FREQCTX)(n);let k,z=0;
+    do{k=freqK(n,c.p);}while((k*1000)%n!==0&&++z<200); // Prozentwert mit höchstens einer Nachkommastelle, Anzahl passend zum Gerät
+    if((k*1000)%n!==0)k=2*Math.round(k/2);
+    const pc=k*100/n;
     return {kind:'num',answer:k,tol:.001,question:`${c.t} Die relative Häufigkeit für ${c.e} beträgt ${fmt(pc,1)} %. Wie oft ist ${c.e} eingetreten?`,
       hints:['absolute Häufigkeit = relative Häufigkeit · Anzahl der Durchführungen',`${fmt(pc,1)} % = ${fmt(pc/100,3)}`],
       solution:`<div>absolute Häufigkeit = ${fmt(pc/100,3)} · ${n} = <b>${k}</b></div>`};
@@ -805,20 +810,26 @@ function s1standard(){
 function s1plus(v){ // v: 0 = Tabelle (Ereignis), 1 = Vergleich (Auswahl); sonst zufällig
   if(v==null?rand()<.5:v===0){
     const n=pick([60,120,300]),cnt=[0,0,0,0,0,0];for(let i=0;i<n;i++)cnt[rint(0,5)]++;
-    const ev=pick([{t:'eine gerade Augenzahl',s:[2,4,6]},{t:'eine Augenzahl größer als 4',s:[5,6]},{t:'eine Primzahl',s:[2,3,5]},{t:'höchstens eine Zwei',s:[1,2]}]);
+    const ev=pick([{t:'eine gerade Augenzahl',s:[2,4,6]},{t:'eine Augenzahl größer als 4',s:[5,6]},{t:'eine Primzahl',s:[2,3,5]},{t:'eine Augenzahl von höchstens 2',s:[1,2]}]);
     const k=ev.s.reduce((a,x)=>a+cnt[x-1],0);
     const tb=`<table class="t"><tr><th>Augenzahl</th>${range(1,6).map(x=>`<th>${x}</th>`).join('')}</tr><tr><td>absolute Häufigkeit</td>${cnt.map(x=>`<td>${x}</td>`).join('')}</tr></table>`;
     return {kind:'prob',answer:k/n,ansText:probChain(k,n),prompt:`<p>Ein Spielwürfel wurde ${n}-mal geworfen:</p>${tb}`,question:`Berechne die relative Häufigkeit für ${ev.t}.`,
       hints:[`Welche Augenzahlen gehören dazu? ${setS(ev.s)}`,'Addiere ihre absoluten Häufigkeiten und teile durch die Anzahl der Würfe.'],
       solution:`<div>${ev.s.map(x=>cnt[x-1]).join(' + ')} = ${k}</div><div>relative Häufigkeit = ${probChain(k,n)}</div>`};
   }
-  const n1=pick([40,50,60,80]),n2=pick([100,120,150,200]);let k1,k2;
-  do{k1=rint(Math.round(n1*.1),Math.round(n1*.3));k2=rint(Math.round(n2*.1),Math.round(n2*.3));}while(Math.abs(k1/n1-k2/n2)<.012);
-  const better=k1/n1>k2/n2?0:1;
+  // Vergleich: Wer mehr Sechsen hat (absolut), hat hier die kleinere relative Häufigkeit. So prüft die Aufgabe den typischen Fehler.
+  const sieger=pick(['Tim','Mia']),verl=sieger==='Tim'?'Mia':'Tim';
+  let nS,kS,nV,kV,z=0;
+  do{nS=pick([40,50,60,80]);nV=pick([120,150,200,240]);kS=binom(nS,1/6);kV=binom(nV,1/6);z++;}
+  while(z<500&&!(kV>kS&&kS/nS-kV/nV>=.012));
+  if(!(kV>kS&&kS/nS-kV/nV>=.012)){nS=60;kS=12;nV=150;kV=24;}
+  const [n1,k1,n2,k2]=sieger==='Tim'?[nS,kS,nV,kV]:[nV,kV,nS,kS];
+  const pron=verl==='Mia'?'sie':'er';
   return {kind:'mc',question:`Tim würfelt ${n1}-mal und erhält ${k1}-mal eine Sechs. Mia würfelt ${n2}-mal und erhält ${k2}-mal eine Sechs. Wer hat die größere relative Häufigkeit für die Sechs?`,
-    options:better===0?['Tim','Mia','Beide gleich','Mia, weil sie mehr Sechsen hat']:['Mia','Tim','Beide gleich','Tim, weil er weniger oft gewürfelt hat'],correct:0,
+    options:[sieger,verl,'Beide gleich',`${verl}, weil ${pron} mehr Sechsen hat`],correct:0,keys:['S','V','G','V2'],
+    why:['',`${verl} hat zwar mehr Sechsen, aber auch viel öfter gewürfelt. Vergleiche die Anteile.`,'Berechne beide Anteile. Sie sind nicht gleich.',`Die Anzahl der Sechsen allein sagt nichts, weil ${verl} öfter gewürfelt hat. Vergleiche die relativen Häufigkeiten.`],
     hints:['Vergleiche nicht die absoluten Häufigkeiten, sondern die Anteile.','Berechne beide relativen Häufigkeiten.'],
-    solution:`<div>Tim: ${fr(k1,n1)} ≈ ${pct(k1/n1)} · Mia: ${fr(k2,n2)} ≈ ${pct(k2/n2)}</div><div><b>${better===0?'Tim':'Mia'}</b> hat die größere relative Häufigkeit.</div>`};
+    solution:`<div>Tim: ${fr(k1,n1)} ≈ ${pct(k1/n1)} · Mia: ${fr(k2,n2)} ≈ ${pct(k2/n2)}</div><div><b>${sieger}</b> hat die größere relative Häufigkeit, obwohl ${verl} mehr Sechsen hat.</div>`};
 }
 // Würfelexperiment (Station 1)
 const FACES=['⚀','⚁','⚂','⚃','⚄','⚅'];
@@ -834,7 +845,10 @@ function wuerfelExp(body,done){
   go.addEventListener('click',()=>{go.disabled=true;b1.disabled=true;b10.disabled=true;
     const six=cnt[5];
     guided(qa,[{type:'num',q:`Wie groß ist die absolute Häufigkeit der Sechs in deinem Versuch?`,answer:six,hint:'Lies in der Tabelle in der Spalte 6 ab.'},
-      {type:'prob',q:`Berechne die relative Häufigkeit der Sechs (${six} von ${n} Würfen).`,answer:six/n,hint:`Rechne ${six} : ${n}.`,explain:`${probChain(six,n)}`}],done);});
+      {type:'prob',q:`Berechne die relative Häufigkeit der Sechs (${six} von ${n} Würfen).`,answer:six/n,hint:`Rechne ${six} : ${n}.`,explain:`${probChain(six,n)}`},
+      {type:'num',int:false,tol:.51,q:`Bei einem fairen Spielwürfel ist jede Augenzahl gleich wahrscheinlich: P(6) = ${fr(1,6)}. Wie oft erwartet man bei ${n} Würfen ungefähr eine Sechs? (Runde auf eine ganze Zahl.)`,answer:n/6,
+        hint:`erwartete Anzahl = Wahrscheinlichkeit · Anzahl der Würfe = ${fr(1,6)} · ${n}`,
+        explain:`${fr(1,6)} · ${n} ≈ ${fmt(n/6,1)}. Du hattest ${six} Sechsen. ${Math.abs(six-n/6)<1?'Das liegt sehr nah an der Erwartung.':'Eine Abweichung ist normal: Die erwartete Anzahl sagt nicht voraus, was in einer Versuchsreihe passiert. Sie ist ein Richtwert, um den die Ergebnisse vieler Versuchsreihen schwanken.'}`}],done);});
   body.append(h('p',{html:'<b>Auftrag:</b> Würfle mit dem digitalen Würfel <b>mindestens 20-mal</b>. Die Strichliste füllt sich automatisch.'}),h('div',{style:'display:flex;gap:16px;align-items:center;flex-wrap:wrap'},face,h('div',{},b1,b10)),tbl,fb,qa);
   b1.addEventListener('click',()=>roll(1));b10.addEventListener('click',()=>roll(10));table();
 }
@@ -854,12 +868,28 @@ function lineChart(series,total,cols,labels){
     s+=`<path d="${d}" fill="none" stroke="${cols[i]}" stroke-width="2"${DASH[i]?` stroke-dasharray="${DASH[i]}"`:''}/>`;});
   return `<svg class="fig" viewBox="0 0 360 196" width="520" role="img" aria-label="${esc(`Verlauf der relativen Häufigkeiten über ${total} Würfe`+(series.some(p=>p.length)?'. Zuletzt: '+series.map((p,i)=>p.length?`${labels[i]} ${pct(p[p.length-1][1])}`:'').filter(Boolean).join(', '):''))}">${s}</svg>`+`<div class="legend">${labels.map((l,i)=>`<span><svg width="26" height="10" aria-hidden="true" style="margin-right:4px"><line x1="1" x2="25" y1="5" y2="5" stroke="${cols[i]}" stroke-width="3"${DASH[i]?` stroke-dasharray="${DASH[i]}"`:''}/></svg>${esc(l)}</span>`).join('')}</div>`;
 }
+/* Simulation: Der Messstand wird in state.sim gespeichert (aktuelle Reihe + bis zu 4 frühere Reihen, ausgedünnt).
+   So bleibt die Kurve beim Neuladen erhalten, und der Schritt „Beobachtungen auswerten“ kann sie wieder zeigen.
+   rows: [[Würfe, Anzahl Ergebnis 0, Anzahl Ergebnis 1, …], …] */
+const SIM_MAX=5000,SIM_RUNS=4;
+const simSample=rs=>{if(rs.length<=260)return rs;const st=Math.ceil(rs.length/240);return rs.filter((r,i)=>i<20||i%st===0||i===rs.length-1);};
+const simSeries=(rows,k)=>GERAETE[k].res.map((_,j)=>rows.map(r=>[r[0],r[j+1]/r[0]]));
+// Relative Häufigkeiten am Anfang und am Ende einer Reihe (nach 10, 100, 1000 Würfen und zuletzt)
+function simCheckpoints(rows,k){
+  const g=GERAETE[k],last=rows[rows.length-1];if(!last)return '';
+  const marks=[10,100,1000].filter(m=>m<last[0]).map(m=>rows.find(r=>r[0]===m)||null).filter(Boolean);marks.push(last);
+  return `<div class="tw"><table class="t"><tr><th>nach … Würfen</th>${marks.map(r=>`<th>${r[0]}</th>`).join('')}</tr>${g.res.map((res,j)=>`<tr><td>${esc(res)}</td>${marks.map(r=>`<td>${pct(r[j+1]/r[0])}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
 function simExp(body,done){
-  let key='reissnagel',cnt,n,hist,maxN=0;const MAX=5000;
+  const keys=['reissnagel','kronkorken','lego','muenze','wuerfel'];
   const own={}; // eigene Klassendaten je Gerät (nur für diese Sitzung): {p:[…], n:Würfe}
+  const sv=state.sim&&GERAETE[state.sim.key]?state.sim:null;
+  let key=sv?sv.key:'reissnagel',cnt,n,rows,maxN=sv&&+sv.maxN||0;
+  let runs=sv&&Array.isArray(sv.runs)?sv.runs.filter(r=>r&&GERAETE[r.key]&&Array.isArray(r.rows)&&r.rows.length):[];
   const modelP=()=>own[key]?own[key].p:GERAETE[key].p;
-  const sel=h('select',{class:'sel','aria-label':'Zufallsgerät'},...['reissnagel','kronkorken','lego','muenze','wuerfel'].map(k=>h('option',{value:k},GERAETE[k].name)));
-  const info=h('p',{class:'muted'}),model=h('p',{class:'muted'}),ownBox=h('div'),chart=h('div'),tbl=h('div'),fb=h('div',{class:'fb','aria-live':'polite'});
+  const sel=h('select',{class:'sel','aria-label':'Zufallsgerät'},...keys.map(k=>h('option',{value:k},GERAETE[k].name)));sel.value=key;
+  const info=h('p',{class:'muted'}),model=h('p',{class:'muted'}),ownBox=h('div'),chart=h('div'),tbl=h('div'),cmp=h('div'),capMsg=h('p',{class:'fb','aria-live':'polite'}),fb=h('div',{class:'fb','aria-live':'polite'});
+  const persist=()=>update(s=>{s.sim={key,cur:{n,cnt:cnt.slice(),rows:simSample(rows)},runs,maxN};});
   const showModel=()=>{const g=GERAETE[key];model.textContent='';ownBox.innerHTML='';if(!g.modell)return;
     const p=modelP();
     model.textContent=(own[key]?`Simulationsgrundlage: eure Klassendaten (${own[key].n} Würfe): `:'Simulationsgrundlage: angenommene Beispielwerte (Modell): ')+g.res.map((r,i)=>`${r} ${pct(p[i])}`).join(' · ');
@@ -869,29 +899,63 @@ function simExp(body,done){
     ok.addEventListener('click',()=>{const v=ins.map(i=>pn(i.value.trim()));
       if(v.some(x=>!Number.isInteger(x)||x<0)){ofb.className='fb bad';ofb.textContent='Trage bei jedem Ergebnis eine Anzahl ein (ganze Zahl, auch 0).';return;}
       const N=v.reduce((a,b)=>a+b,0);if(N<50){ofb.className='fb bad';ofb.textContent='Für eine brauchbare Simulationsgrundlage braucht ihr mindestens 50 Würfe.';return;}
-      own[key]={p:v.map(x=>x/N),n:N};reset();});
-    back.addEventListener('click',()=>{delete own[key];reset();});
+      own[key]={p:v.map(x=>x/N),n:N};reset(true);});
+    back.addEventListener('click',()=>{delete own[key];reset(true);});
     ownBox.append(h('details',{},h('summary',{},'Eigene Klassendaten als Simulationsgrundlage verwenden'),
-      h('p',{class:'muted'},'Habt ihr das Gerät oft geworfen (z. B. alle Gruppen zusammen)? Tragt die absoluten Häufigkeiten ein. Die Simulation verwendet dann eure relativen Häufigkeiten als Wahrscheinlichkeiten. Die Daten werden nicht gespeichert.'),
+      h('p',{class:'muted'},'Habt ihr das Gerät oft geworfen (z. B. alle Gruppen zusammen)? Tragt die absoluten Häufigkeiten ein. Die Simulation verwendet dann eure relativen Häufigkeiten als Wahrscheinlichkeiten. Die Klassendaten werden nicht gespeichert.'),
       h('div',{class:'tw'},h('table',{class:'t'},h('tr',{},...g.res.map(r=>h('th',{},r))),h('tr',{},...ins.map(i=>h('td',{},i))))),ok,own[key]?back:null,ofb));};
-  const reset=()=>{const g=GERAETE[key];cnt=g.res.map(()=>0);n=0;hist=g.res.map(()=>[]);info.textContent=g.info;showModel();drawAll();};
-  const throwN=k=>{const g=GERAETE[key],p=modelP();for(let i=0;i<k&&n<MAX;i++){cnt[draw(p)]++;n++;g.res.forEach((_,j)=>hist[j].push([n,cnt[j]/n]));}maxN=Math.max(maxN,n);drawAll();};
+  // Neue Reihe: Die bisherige Reihe (ab 50 Würfen) wird für den Vergleich aufbewahrt.
+  const reset=archive=>{
+    if(archive&&n>=50){runs.push({key,n,rows:simSample(rows),eigen:!!own[key]});runs=runs.slice(-SIM_RUNS);}
+    const g=GERAETE[key];cnt=g.res.map(()=>0);n=0;rows=[];info.textContent=g.info;showModel();drawAll();persist();};
+  const throwN=k=>{const p=modelP(),vorher=n;
+    for(let i=0;i<k&&n<SIM_MAX;i++){cnt[draw(p)]++;n++;rows.push([n,...cnt]);}
+    maxN=Math.max(maxN,n);drawAll();persist();
+    capMsg.textContent=n>=SIM_MAX?`Obergrenze erreicht: Eine Reihe hat höchstens ${SIM_MAX} Würfe${n-vorher<k?` (statt ${k} kamen nur noch ${n-vorher} Würfe dazu)`:''}. Starte eine neue Reihe, um zu vergleichen.`:'';};
   function drawAll(){
-    const g=GERAETE[key];chart.innerHTML=lineChart(hist,n,g.col,g.res);
+    const g=GERAETE[key];chart.innerHTML=lineChart(simSeries(rows,key),n,g.col,g.res);
     tbl.innerHTML='';tbl.append(h('table',{class:'t'},h('tr',{},h('th',{},'Ergebnis'),...g.res.map(r=>h('th',{},r))),
       h('tr',{},h('td',{},'absolute Häufigkeit'),...cnt.map(c=>h('td',{},String(c)))),
       h('tr',{},h('td',{},'relative Häufigkeit'),...cnt.map(c=>h('td',{},n?pct(c/n):'–')))));
-    if(maxN>=1000&&go.disabled&&!fin){go.disabled=false;fb.className='fb ok';fb.textContent='Sehr gut! Schau dir den Verlauf der Linien an: Was passiert mit der relativen Häufigkeit, wenn die Anzahl der Würfe wächst? Probiere auch ein anderes Zufallsgerät aus. Dann geht es weiter.';}
+    if(n>=20)tbl.append(h('p',{class:'muted',style:'margin:10px 0 4px'},'Anfang und Ende dieser Reihe:'),h('div',{html:simCheckpoints(rows,key)}));
+    btns.forEach(b=>b.disabled=n>=SIM_MAX);
+    drawCmp();
+    if(maxN>=1000&&go.disabled&&!fin){go.disabled=false;fb.className='fb ok';fb.textContent='Sehr gut! Schau dir den Verlauf der Linien an: Was passiert mit der relativen Häufigkeit, wenn die Anzahl der Würfe wächst? Starte eine neue Reihe und vergleiche. Dann geht es weiter.';}
+  }
+  // Vergleich mehrerer Reihen desselben Geräts für ein Ergebnis
+  let cmpRes=0;
+  function drawCmp(){
+    cmp.innerHTML='';const g=GERAETE[key],alt=runs.filter(r=>r.key===key);if(!alt.length)return;
+    const all=[...alt.map((r,i)=>({lab:`Reihe ${i+1}${r.eigen?' (Klassendaten)':''}`,rows:r.rows})),...(n?[{lab:'aktuelle Reihe',rows}]:[])];
+    const rs=h('select',{class:'sel','aria-label':'Ergebnis für den Vergleich'},...g.res.map((r,j)=>h('option',{value:String(j)},r)));rs.value=String(cmpRes);
+    rs.addEventListener('change',()=>{cmpRes=+rs.value;drawCmp();});
+    const tot=Math.max(...all.map(x=>x.rows[x.rows.length-1][0]));
+    const cols=['#94a3b8','#64748b','#475569','#334155',g.col[cmpRes]];
+    cmp.append(h('h4',{style:'margin:14px 0 4px'},'Reihen vergleichen'),h('div',{},'Ergebnis: ',rs),
+      h('div',{html:lineChart(all.map(x=>x.rows.map(r=>[r[0],r[cmpRes+1]/r[0]])),tot,all.map((x,i)=>i===all.length-1&&n?cols[4]:cols[i]),all.map(x=>x.lab))}),
+      h('p',{class:'muted'},'Am Anfang laufen die Reihen meist weit auseinander, später liegen sie in der Regel enger beieinander. Jede Reihe verläuft anders.'));
   }
   let fin=false;const go=h('button',{class:'btn sec',type:'button',disabled:'disabled'},'Fertig – weiter');
   go.addEventListener('click',()=>{fin=true;go.disabled=true;done();});
-  sel.addEventListener('change',()=>{key=sel.value;reset();});
+  sel.addEventListener('change',()=>{reset(true);key=sel.value;reset(false);});
   const btns=[1,10,100,1000].map(k=>{const b=h('button',{class:'btn',type:'button'},`+${k}`);b.addEventListener('click',()=>throwN(k));return b;});
-  const rb=h('button',{class:'btn sec',type:'button'},'Neu starten');rb.addEventListener('click',reset);
-  body.append(h('p',{html:'<b>Auftrag:</b> Wähle ein Zufallsgerät und lass den Computer werfen. Die Linien zeigen, wie sich die <b>relative Häufigkeit</b> jedes Ergebnisses mit der Anzahl der Würfe entwickelt. Wirf insgesamt <b>mindestens 1000-mal</b>.'}),
-    h('div',{},'Zufallsgerät: ',sel),info,model,ownBox,h('div',{},...btns,rb),chart,tbl,
-    h('p',{class:'muted'},'Hinweis: Reißnagel, Kronkorken und Legostein sind unregelmäßig. Ihre Wahrscheinlichkeiten kann man nicht berechnen. Die Simulation verwendet deshalb angenommene Beispielwerte. Echte Gegenstände liefern je nach Material, Form, Untergrund und Wurftechnik andere Werte.'),go,fb);
-  reset();
+  const rb=h('button',{class:'btn sec',type:'button'},'Neue Reihe starten');rb.addEventListener('click',()=>reset(true));
+  body.append(h('p',{html:`<b>Auftrag:</b> Wähle ein Zufallsgerät und lass den Computer werfen. Die Linien zeigen, wie sich die <b>relative Häufigkeit</b> jedes Ergebnisses mit der Anzahl der Würfe entwickelt. Wirf in einer Reihe <b>mindestens 1000-mal</b>. Starte danach eine <b>neue Reihe</b> und vergleiche. Eine Reihe hat höchstens ${SIM_MAX} Würfe.`}),
+    h('div',{},'Zufallsgerät: ',sel),info,model,ownBox,h('div',{},...btns,rb),capMsg,chart,tbl,cmp,
+    h('p',{class:'muted'},'Hinweis: Reißnagel, Kronkorken und Legostein sind unregelmäßig. Ihre Wahrscheinlichkeiten kann man nicht berechnen. Die Simulation verwendet deshalb angenommene Beispielwerte. Echte Gegenstände liefern je nach Material, Form, Untergrund und Wurftechnik andere Werte. Ein Gerätewechsel startet eine neue Reihe, die bisherige bleibt zum Vergleich erhalten.'),go,fb);
+  // Gespeicherten Messstand wiederherstellen
+  const g0=GERAETE[key];info.textContent=g0.info;showModel();
+  const c0=sv&&sv.cur;
+  if(c0&&Array.isArray(c0.cnt)&&c0.cnt.length===g0.res.length&&Array.isArray(c0.rows)){cnt=c0.cnt.slice();n=+c0.n||0;rows=c0.rows.slice();drawAll();}
+  else reset(false);
+}
+// Gespeicherte Simulation für spätere Schritte (Kurve und Messstand)
+function simSnapshot(){
+  const sv=state.sim;if(!sv||!GERAETE[sv.key])return null;
+  const r=sv.cur&&sv.cur.n?{key:sv.key,n:sv.cur.n,rows:sv.cur.rows}:(sv.runs||[]).slice(-1)[0];if(!r||!r.rows||!r.rows.length)return null;
+  const g=GERAETE[r.key];
+  return h('div',{class:'info'},h('p',{style:'margin:0 0 6px',html:`<b>Dein Messstand:</b> ${esc(g.name)}, ${r.n} Würfe${(sv.runs||[]).length?` · ${(sv.runs||[]).length} frühere ${(sv.runs||[]).length===1?'Reihe':'Reihen'} zum Vergleich`:''}`}),
+    h('div',{html:lineChart(simSeries(r.rows,r.key),r.n,g.col,g.res)+simCheckpoints(r.rows,r.key)}));
 }
 // Eigene Versuchsreihe eintragen (optional)
 function ownData(body,done){
@@ -901,6 +965,8 @@ function ownData(body,done){
   const out=h('div'),fb=h('div',{class:'fb','aria-live':'polite'});
   const t=h('table',{class:'t'},h('tr',{},h('th',{},'nach … Würfen'),...steps.map(s=>h('th',{},String(s)))),h('tr',{},h('td',{},'absolute Häufigkeit'),...ins.map(i=>h('td',{},i))));
   const b=h('button',{class:'btn',type:'button'},'Relative Häufigkeiten berechnen');
+  // Sobald sich ein Wert ändert, passt die alte Auswertung nicht mehr: ausblenden
+  [...ins,name].forEach(i=>i.addEventListener('input',()=>{if(out.innerHTML){out.innerHTML='';fb.className='fb';fb.textContent='Werte geändert – berechne neu.';}}));
   b.addEventListener('click',()=>{
     const v=ins.map(i=>i.value.trim()===''?null:pn(i.value.trim()));const pts=[];let last=0,lastN=0,err='';
     // kumulative Zählung: Zwischen zwei Messpunkten können höchstens so viele Treffer hinzukommen, wie Würfe dazukommen.
@@ -909,8 +975,8 @@ function ownData(body,done){
       else if(x<last)err='Die Werte dürfen nicht kleiner werden: Es wird immer weiter gezählt.';
       else if(x-last>dn)err=lastN?`Zwischen dem ${lastN}. und dem ${steps[j]}. Wurf liegen nur ${dn} weitere Würfe. Es können deshalb höchstens ${dn} Treffer hinzugekommen sein.`:`Bei ${steps[j]} Würfen sind höchstens ${steps[j]} Treffer möglich.`;
       else{last=x;lastN=steps[j];pts.push([steps[j],x/steps[j]]);}});
-    if(err){fb.className='fb bad';fb.textContent=err;return;}
-    if(pts.length<2){fb.className='fb bad';fb.textContent='Trage mindestens zwei Werte ein.';return;}
+    if(err){out.innerHTML='';fb.className='fb bad';fb.textContent=err;return;}
+    if(pts.length<2){out.innerHTML='';fb.className='fb bad';fb.textContent='Trage mindestens zwei Werte ein.';return;}
     const total=pts[pts.length-1][0];
     out.innerHTML=lineChart([pts],total,['#ef4444'],[name.value.trim()||'dein Ergebnis'])+`<table class="t"><tr><th>Würfe</th>${pts.map(p=>`<th>${p[0]}</th>`).join('')}</tr><tr><td>relative Häufigkeit</td>${pts.map(p=>`<td>${pct(p[1])}</td>`).join('')}</tr></table>`;
     fb.className='fb ok';fb.textContent='Vergleiche mit der Simulation: Schwankt deine relative Häufigkeit am Anfang stärker als am Ende?';
@@ -955,7 +1021,7 @@ const S2PLUSMC=[
 function s2plus(){
   if(rand()<.5){const t=pick(S2PLUSMC)();return {kind:'mc',...t,correct:0,hints:['Denke an das Gesetz der großen Zahlen: Es gilt für sehr viele Durchführungen.']};}
   const d=pick(S2DEV),n1=pick([100,200]),n2=pick([300,400,600]),k1=Math.round(n1*(d.p+(rand()-.5)*.08)),k2=Math.round(n2*(d.p+(rand()-.5)*.04));
-  return {kind:'prob',answer:(k1+k2)/(n1+n2),ansText:probChain(k1+k2,n1+n2),question:`Zwei Gruppen werfen einen ${d.g}. Gruppe A: ${n1} Würfe, davon ${k1}-mal „${d.e}“. Gruppe B: ${n2} Würfe, davon ${k2}-mal „${d.e}“. Fasst beide Versuchsreihen zusammen und gebt einen Schätzwert für P(${d.e}) an.`,
+  return {kind:'prob',answer:(k1+k2)/(n1+n2),ansText:probChain(k1+k2,n1+n2),question:`Zwei Gruppen werfen einen ${d.g}. Gruppe A: ${n1} Würfe, davon ${k1}-mal „${d.e}“. Gruppe B: ${n2} Würfe, davon ${k2}-mal „${d.e}“. Fasse beide Versuchsreihen zusammen und gib einen Schätzwert für P(${d.e}) an.`,
     hints:['Zusammenfassen heißt: Würfe addieren und Treffer addieren.',`(${k1} + ${k2}) : (${n1} + ${n2})`],
     solution:`<div>Treffer: ${k1} + ${k2} = ${k1+k2}; Würfe: ${n1} + ${n2} = ${n1+n2}</div><div>P(${d.e}) ≈ ${probChain(k1+k2,n1+n2)}</div><div class="muted">Die zusammengefasste Versuchsreihe ist länger. Bei mehr Versuchen ist der Schätzwert im Allgemeinen zuverlässiger. Auch dann sind zufällige Abweichungen möglich.</div>`};
 }
@@ -1393,14 +1459,15 @@ const STATIONS={
  {title:'Simulation: Viele Würfe',render:simExp},
  {title:'Eigene Versuchsreihe (optional)',render:ownData},
  {title:'Beobachtungen auswerten',render(body,done){
+   const snap=simSnapshot();if(snap)body.append(snap);
    guided(body,[
      {type:'mc',q:'Was beobachtest du bei der relativen Häufigkeit am Anfang einer Versuchsreihe (z. B. nach 10 Würfen)?',options:['Sie schwankt stark.','Sie ändert sich gar nicht.','Sie ist immer genau 50 %.'],hint:'Schau dir den linken Teil des Diagramms an.'},
-     {type:'mc',q:'Und nach sehr vielen Würfen?',options:['Sie schwankt kaum noch und pendelt sich um einen festen Wert ein.','Sie wird immer größer.','Sie springt weiter stark hin und her.'],hint:'Schau dir den rechten Teil des Diagramms an.'},
+     {type:'mc',q:'Und nach sehr vielen Würfen?',options:['Sie schwankt meist nur noch wenig und pendelt sich um einen Wert ein.','Sie wird immer größer.','Sie springt weiter stark hin und her.','Sie erreicht genau die Wahrscheinlichkeit und bleibt dort.'],hint:'Schau dir den rechten Teil des Diagramms an.',explain:'Das ist eine langfristige Tendenz. Auch nach vielen Würfen gibt es noch kleine Schwankungen.'},
      {type:'mc',q:'Wozu kann man die relative Häufigkeit nach sehr vielen Würfen nutzen?',options:['als Schätzwert für die Wahrscheinlichkeit','um das nächste Ergebnis vorherzusagen','als genauen Wert, der sich nie mehr ändert'],explain:'Das ist das empirische Gesetz der großen Zahlen.',hint:'Das nächste Ergebnis bleibt zufällig.'}
    ],done);
  }},
  {title:'Regel formulieren',render(body,done){
-   gapText(body,['Beim Werfen eines ',{opts:['regelmäßigen','unregelmäßigen'],ok:1},' Zufallsgeräts, z. B. eines Reißnagels, kann man die Wahrscheinlichkeit nicht vorher überlegen. Man führt deshalb eine ',{opts:['große Anzahl','kleine Anzahl'],ok:0},' von Versuchen durch. Je ',{opts:['seltener','öfter'],ok:1},' man den Versuch durchführt, desto stärker stabilisiert sich die ',{opts:['absolute','relative'],ok:1},' Häufigkeit um einen festen Wert. Dieser Wert ist ein Schätzwert für die ',{opts:['Wahrscheinlichkeit','Anzahl der Würfe'],ok:0},'. Das nennt man das ',{opts:['empirische Gesetz der großen Zahlen','Gesetz von Laplace'],ok:0},'.'],done,'Setze die Begriffe richtig ein:');
+   gapText(body,['Beim Werfen eines ',{opts:['regelmäßigen','unregelmäßigen'],ok:1},' Zufallsgeräts, z. B. eines Reißnagels, kann man die Wahrscheinlichkeit nicht vorher überlegen. Man führt deshalb eine ',{opts:['große Anzahl','kleine Anzahl'],ok:0},' von Versuchen durch. Je ',{opts:['seltener','öfter'],ok:1},' man den Versuch durchführt, desto stärker stabilisiert sich die ',{opts:['absolute','relative'],ok:1},' Häufigkeit in der Regel um einen festen Wert. Dieser Wert ist ein Schätzwert für die ',{opts:['Wahrscheinlichkeit','Anzahl der Würfe'],ok:0},'. Das nennt man das ',{opts:['empirische Gesetz der großen Zahlen','Gesetz von Laplace'],ok:0},'.'],done,'Setze die Begriffe richtig ein:');
  }},
  merkStep(2),
  {title:'Üben',render(body,done){practice(body,2,{leicht:s2leicht,standard:s2standard,plus:s2plus},4,done);}},

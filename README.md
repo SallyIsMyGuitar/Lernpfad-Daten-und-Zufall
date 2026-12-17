@@ -32,8 +32,8 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 
 | Nr. | Station | Kompetenzerwartung (LehrplanPLUS M9 (I) LB 8 / M9 (II/III) LB 7) | Stand |
 |---|---|---|---|
-| 1 | Zufallsexperimente und Häufigkeiten: digitaler Würfel mit Strichliste, absolute und relative Häufigkeit | Wiederholung aus Jgst. 8 (II/III: LB 6; I: Lernbereich ungeprüft) | in Prüfung |
-| 2 | Das Gesetz der großen Zahlen: Simulation (Reißnagel, Kronkorken, Legostein, Münze, Würfel) mit Verlaufsdiagramm, optional eigene Versuchsreihe eintragen, Lückentext | empirisches Gesetz der großen Zahlen beschreiben | in Prüfung |
+| 1 | Zufallsexperimente und Häufigkeiten: digitaler Würfel mit Strichliste, absolute und relative Häufigkeit, erwartete Anzahl als Richtwert; Übungsdaten passend zum Gerät (Binomialmodell), Vergleich Tim/Mia prüft „mehr Sechsen ≠ größerer Anteil“ | Wiederholung aus Jgst. 8 (II/III: LB 6; I: Lernbereich ungeprüft) | in Prüfung |
+| 2 | Das Gesetz der großen Zahlen: Simulation (Reißnagel, Kronkorken, Legostein, Münze, Würfel) mit Verlaufsdiagramm, Tabelle „Anfang und Ende“ (nach 10, 100, 1000 Würfen), Vergleich mehrerer Reihen, optional eigene Versuchsreihe eintragen, Lückentext | empirisches Gesetz der großen Zahlen beschreiben | in Prüfung |
 | 3 | Der Ergebnisraum Ω | Ergebnisraum bilden | in Prüfung |
 | 4 | Ereignis und Gegenereignis als Teilmengen, unmögliches und sicheres Ereignis | Ereignisse und Gegenereignisse als Teilmengen darstellen | in Prüfung |
 | 5 | Wahrscheinlichkeit nach Laplace, P(Ē) = 1 − P(E), Abgrenzung von „Chance 1 zu 5“ und „fifty-fifty“ | Laplace-Wahrscheinlichkeit benutzen und abgrenzen; Wahrscheinlichkeiten berechnen | in Prüfung |
@@ -84,7 +84,9 @@ Die Werte sind **Beispielwerte**. Sie hängen von Material, Bauform, Untergrund 
 
 - **Zentral anpassen:** Die Werte stehen im Skript nur unter `GERAETE` und `SCHWEIN`. Station 1 und die Übungsaufgaben in Station 2 lesen sie von dort.
 - **Eigene Klassendaten:** In der Simulation (Station 2) lassen sich unter „Eigene Klassendaten als Simulationsgrundlage verwenden“ die absoluten Häufigkeiten einer echten Versuchsreihe (mindestens 50 Würfe) eintragen. Die Simulation rechnet dann mit diesen relativen Häufigkeiten. Die Daten werden nicht gespeichert.
-- **Eigene Versuchsreihe:** Die optionale Eingabe in Station 2 prüft die kumulativen Werte. Zwischen zwei Messpunkten können höchstens so viele Treffer hinzukommen, wie Würfe dazukommen.
+- **Eigene Versuchsreihe:** Die optionale Eingabe in Station 2 prüft die kumulativen Werte, auch mit leeren Zwischenfeldern. Zwischen zwei Messpunkten können höchstens so viele Treffer hinzukommen, wie Würfe dazukommen. Bei einem Fehler oder einer Änderung verschwindet die alte Auswertung.
+- **Simulation:** Eine Reihe hat höchstens 5000 Würfe (dann wird der Klick gekürzt und angezeigt). „Neue Reihe starten“ und ein Gerätewechsel bewahren die bisherige Reihe (ab 50 Würfen, bis zu 4 Reihen) zum Vergleich. Der Messstand wird gespeichert (`state.sim`, ausgedünnt), damit die Kurve nach dem Neuladen und im Schritt „Beobachtungen auswerten“ wieder erscheint. Eigene Klassendaten werden nicht gespeichert.
+- **Formulierung:** Die Stabilisierung wird als langfristige Tendenz beschrieben („in der Regel“), nicht als garantierte Nähe in einer einzelnen Reihe.
 
 ## Herkunft der Ideen
 
@@ -176,6 +178,7 @@ Die Tests öffnen `index.html` in Chromium (Playwright) und verwenden den eingeb
 | Datei | Inhalt |
 |---|---|
 | `tests/bausteine.test.js` | Testfälle 1 und 3: Eingabeprüfung an echten Aufgaben (1/200, 1/6, 0 und 1, ungültige Eingaben ohne Versuch), Anzahlen, leere Menge, genau eine richtige Auswahloption |
+| `tests/stationen12.test.js` | Testfall 2 (kumulative Reihen mit Lücken), veraltete Auswertung, Häufigkeiten passend zum Gerät, Tim/Mia, erwartete Anzahl, Simulation: Neuladen, Reihenvergleich, Obergrenze, Gerätewechsel |
 | `tests/mathematik.test.js` | Bewertung von Wahrscheinlichkeiten (Bruch, Dezimalzahl, Prozent, Grenzwerte), alle 22 Aufgabengeneratoren mit je 1000 Varianten, Auswahlaufgaben ohne Dubletten, Mengen, Baumdiagramme, eigene Versuchsreihe |
 | `tests/speicherung.test.js` | Fortschritt mit mehreren Tabs, Synchronisation, Zurücksetzen, Speicherfehler, alte Speicherstände, Eingabesicherheit, Lehrkraftansicht, Kontrollcodes |
 | `tests/exit-ticket.test.js` | Bestehensgrenze, Check-in-Karte, Freischaltung, Wiederholung mit neuen Fragen |
