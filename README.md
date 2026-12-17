@@ -39,7 +39,26 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 | 7 | Abschluss-Check | alle | in Prüfung |
 | Z | Zusatz: Baumdiagramm und Pfadregeln (zweimal ziehen mit und ohne Zurücklegen) | **Ausblick auf Jgst. 10** (II/III: LB 5; I: Lernbereich ungeprüft) – nicht Teil von M9 | in Prüfung |
 
-**Abschluss-Check (Station 7):** 12 zufällig erzeugte Aufgaben aus den Stationen 1–6 mit insgesamt 16 Punkten (je 1 oder 2 Punkte), ein Versuch pro Aufgabe. Die Rückmeldung kommt erst in der Auswertung. Bestanden ab 8 Punkten (50 %). Die Auswertung zeigt die Punkte je Station mit Wiederholungsempfehlung und alle Aufgaben mit Lösungsweg. Keine Note.
+**Abschluss-Check (Station 7):** 12 Aufgaben aus den Stationen 1–6 mit insgesamt 16 Punkten (je 1 oder 2 Punkte), ein Versuch pro Aufgabe. Die Rückmeldung kommt erst in der Auswertung. Bestanden ab 8 Punkten (50 %). Keine Note.
+
+| Nr. | Station | Kompetenz | Art | Punkte |
+|---|---|---|---|---|
+| 1 | 1 | relative Häufigkeit berechnen | Eingabe | 1 |
+| 2 | 1 | relative Häufigkeit eines Ereignisses aus einer Tabelle berechnen | Eingabe | 2 |
+| 3 | 2 | Wahrscheinlichkeit mit einer langen Versuchsreihe schätzen | Eingabe | 1 |
+| 4 | 2 | Gesetz der großen Zahlen deuten | Auswahl | 1 |
+| 5 | 3 | Ergebnisraum angeben | Auswahl | 1 |
+| 6 | 3 | Anzahl der Ergebnisse im Ergebnisraum bestimmen | Eingabe | 1 |
+| 7 | 4 | Ereignis als Menge angeben | Menge | 1 |
+| 8 | 4 | Gegenereignis aus einer Beschreibung als Menge angeben | Menge | 2 |
+| 9 | 5 | Laplace-Wahrscheinlichkeit berechnen (Spielwürfel) | Eingabe | 1 |
+| 10 | 5 | Wahrscheinlichkeit des Gegenereignisses berechnen (Urne) | Eingabe | 2 |
+| 11 | 5 | Chance und Wahrscheinlichkeit unterscheiden | Auswahl | 1 |
+| 12 | 6 | Wahrscheinlichkeit am Glücksrad mit Mittelpunktswinkeln bestimmen | Eingabe | 2 |
+
+- **Vergleichbarkeit:** Jede Position hat eine feste Kompetenz und einen festen Aufgabentyp. Zufällig sind nur Zahlen und Kontexte.
+- **Varianten:** Jeder Durchgang hat eine fünfstellige Variantennummer (über jeder Aufgabe und in der Auswertung). Gleiche Nummer bedeutet gleiche Aufgaben. In der Lehrkraft-Ansicht lässt sich jede Variante mit Lösungen anzeigen. Mit `?variante=12345` an der Adresse bekommt die Klasse beim ersten Versuch genau diese Aufgaben, Wiederholungen bekommen neue.
+- **Auswertung:** Punkte je Station mit den nicht sicheren Kompetenzen, danach jede Aufgabe vollständig: Aufgabenstellung mit Tabelle, Glücksrad oder Urne, eigene Antwort, richtige Antwort, kurze Fehleranalyse (z. B. „Gegenereignis berechnet“, Rundung, fehlende Elemente einer Menge), Lösungsweg und Wiederholungsempfehlung.
 
 **Zusatzstation Baumdiagramm:** Mehrstufige Zufallsexperimente, Baumdiagramme mit Pfadwahrscheinlichkeiten und die Pfadregeln stehen laut LehrplanPLUS erst in M10 (II/III), LB 5. Auch in M10 (I) gehören sie zu „Daten und Zufall“ (vgl. ISB-Beispielaufgaben zur Abschlussprüfung I). Die Station ist deshalb freiwillig. Sie wird nach Station 5 freigeschaltet und zählt nicht für den Abschluss-Check.
 

@@ -126,10 +126,14 @@ const ABS=7,ZUS=8; // Station 7 = Abschluss-Check, Station 8 = Zusatz Baumdiagra
 /* ====== Helfer ====== */
 const app=document.getElementById('app');
 function h(tag,attrs,...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs||{})){if(v==null)continue;if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}for(const c of kids.flat()){if(c==null)continue;e.append(c.nodeType?c:document.createTextNode(c));}return e;}
-const rnd=(a,b)=>a+Math.random()*(b-a);
+// Zufall: rand() ist normalerweise Math.random. withSeed() erzeugt reproduzierbare Aufgaben (Abschluss-Check-Varianten, Tests).
+let rand=Math.random;
+const seeded=seed=>{let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
+function withSeed(seed,fn){const old=rand;rand=seeded(seed);try{return fn();}finally{rand=old;}}
+const rnd=(a,b)=>a+rand()*(b-a);
 const rint=(a,b)=>Math.floor(rnd(a,b+1));
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=a=>a[Math.floor(rand()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const fmt=(x,d=2)=>Number(x.toFixed(d)).toString().replace('.',',');
 const nf=(v,d=2)=>fmt(v,d).replace('-','−');
 const once=fn=>{let d=false;return(...a)=>{if(d)return;d=true;return fn(...a);};};
@@ -380,7 +384,7 @@ function ansWidget(t){
       b.addEventListener('click',()=>{if(b.disabled)return;if(sel.has(u)){sel.delete(u);b.classList.remove('on');}else{sel.add(u);b.classList.add('on');}upd();});wrap.append(b);return b;});
     upd();
     return {el:h('div',{},h('p',{class:'muted',style:'margin:0'},'Tippe alle Ergebnisse an, die dazugehören. Gehört keins dazu, tippe keins an.'),wrap,prev),
-      read(){const a=t.universe.filter(u=>sel.has(u));const ok=a.length===t.answer.length&&t.answer.every(x=>sel.has(x));return {status:'ok',ok,shown:`${t.setName||'E'} = ${setS(a)}`};},
+      read(){const a=t.universe.filter(u=>sel.has(u));const ok=a.length===t.answer.length&&t.answer.every(x=>sel.has(x));return {status:'ok',ok,sel:a,shown:`${t.setName||'E'} = ${setS(a)}`};},
       disable(){btns.forEach(b=>b.disabled=true);},focus(){}};
   }
   const isP=t.kind==='prob';
@@ -575,7 +579,7 @@ const GERAETE={
 };
 // Modellwert eines Ergebnisses (Index i) eines Geräts
 const MW=(k,i)=>GERAETE[k].p[i];
-function draw(p){let r=Math.random(),i=0;for(;i<p.length-1;i++){r-=p[i];if(r<0)return i;}return p.length-1;}
+function draw(p){let r=rand(),i=0;for(;i<p.length-1;i++){r-=p[i];if(r<0)return i;}return p.length-1;}
 const isPrime=x=>{if(x<2)return false;for(let i=2;i*i<=x;i++)if(x%i===0)return false;return true;};
 // Kontexte mit Zahlen als Ergebnissen
 const NUMCTX=[
@@ -615,7 +619,7 @@ const FREQCTX=[
   n=>({t:`Ein Glücksrad wird ${n}-mal gedreht.`,e:'„Rot“',p:.3}),
   n=>({t:`Ein Kronkorken wird ${n}-mal geworfen.`,e:'„Kante“',p:MW('kronkorken',1)})
 ];
-const freqK=(n,p)=>Math.max(1,Math.min(n-1,Math.round(n*p+(Math.random()-.5)*n*.12)));
+const freqK=(n,p)=>Math.max(1,Math.min(n-1,Math.round(n*p+(rand()-.5)*n*.12)));
 function s1leicht(){
   const n=pick([20,25,40,50,80,100,200]),c=pick(FREQCTX)(n),k=freqK(n,c.p);
   return {kind:'prob',answer:k/n,ansText:probChain(k,n),question:`${c.t} Dabei tritt ${k}-mal ${c.e} ein. Berechne die relative Häufigkeit für ${c.e}.`,
@@ -623,7 +627,7 @@ function s1leicht(){
     solution:`<div>absolute Häufigkeit: ${k}; Anzahl der Durchführungen: ${n}</div><div>relative Häufigkeit = ${probChain(k,n)}</div>`};
 }
 function s1standard(){
-  if(Math.random()<.5){
+  if(rand()<.5){
     const n=pick([20,25,40,50,80,200,250,400]);let k;
     do{k=rint(Math.round(n*.1),Math.round(n*.5));}while((k*1000)%n!==0); // Prozentwert mit höchstens einer Nachkommastelle
     const c=pick(FREQCTX)(n),pc=k*100/n;
@@ -639,8 +643,8 @@ function s1standard(){
   return {kind:'prob',answer:cnt[i]/n,ansText:probChain(cnt[i],n),prompt:`<p>Ein Glücksrad wurde ${n}-mal gedreht:</p>${tb}`,question:`Berechne die relative Häufigkeit für „${c}“.`,
     hints:['Teile die absolute Häufigkeit durch die Gesamtzahl der Drehungen.'],solution:`<div>relative Häufigkeit (${c}) = ${probChain(cnt[i],n)}</div>`};
 }
-function s1plus(){
-  if(Math.random()<.5){
+function s1plus(v){ // v: 0 = Tabelle (Ereignis), 1 = Vergleich (Auswahl); sonst zufällig
+  if(v==null?rand()<.5:v===0){
     const n=pick([60,120,300]),cnt=[0,0,0,0,0,0];for(let i=0;i<n;i++)cnt[rint(0,5)]++;
     const ev=pick([{t:'eine gerade Augenzahl',s:[2,4,6]},{t:'eine Augenzahl größer als 4',s:[5,6]},{t:'eine Primzahl',s:[2,3,5]},{t:'höchstens eine Zwei',s:[1,2]}]);
     const k=ev.s.reduce((a,x)=>a+cnt[x-1],0);
@@ -759,20 +763,20 @@ function ownData(body,done){
 // Kontexte für Übungsaufgaben in Station 2; Modellwerte aus GERAETE
 const S2DEV=[['Reißnagel','Rücken','reissnagel',0],['Kronkorken','Kante','kronkorken',1],['Legostein','Noppen oben','lego',0],['Kronkorken','Rücken','kronkorken',0],['Reißnagel','Seite','reissnagel',1]].map(([g,e,k,i])=>({g,e,p:MW(k,i)}));
 function s2leicht(){
-  const d=pick(S2DEV),n=pick([500,800,1000,2000]),k=Math.round(n*d.p+(Math.random()-.5)*n*.04);
+  const d=pick(S2DEV),n=pick([500,800,1000,2000]),k=Math.round(n*d.p+(rand()-.5)*n*.04);
   return {kind:'prob',answer:k/n,ansText:probChain(k,n),question:`Ein ${d.g} wird ${n}-mal geworfen. Er landet ${k}-mal auf „${d.e}“. Gib einen Schätzwert für die Wahrscheinlichkeit P(${d.e}) an.`,
     hints:['Bei vielen Würfen ist die relative Häufigkeit ein guter Schätzwert für die Wahrscheinlichkeit.',`Rechne ${k} : ${n}.`],
     solution:`<div>P(${d.e}) ≈ relative Häufigkeit = ${probChain(k,n)}</div>`};
 }
 function s2standard(){
   const d=pick(S2DEV);
-  if(Math.random()<.5){
-    const p=Math.round((d.p+(Math.random()-.5)*.04)*100)/100,N=pick([100,200,300,400,500]),e=Math.round(p*N);
+  if(rand()<.5){
+    const p=Math.round((d.p+(rand()-.5)*.04)*100)/100,N=pick([100,200,300,400,500]),e=Math.round(p*N);
     return {kind:'num',answer:e,tol:.6,question:`Nach 1000 Würfen beträgt die relative Häufigkeit für „${d.e}“ bei einem ${d.g} ${fmt(p,2)}. Wie oft erwartest du „${d.e}“ ungefähr bei ${N} Würfen?`,
       hints:['Nutze die relative Häufigkeit als Schätzwert für die Wahrscheinlichkeit.',`Rechne ${fmt(p,2)} · ${N}.`],
       solution:`<div>${fmt(p,2)} · ${N} = <b>${e}</b></div><div>Man erwartet <b>ungefähr ${e}-mal</b> „${d.e}“. Der tatsächliche Wert schwankt.</div>`};
   }
-  const ns=[10,50,100,1000],vals=ns.map((n,i)=>{const dev=[.25,.1,.06,.012][i];return Math.min(.95,Math.max(.05,Math.round((d.p+(Math.random()*2-1)*dev)*n)/n));});
+  const ns=[10,50,100,1000],vals=ns.map((n,i)=>{const dev=[.25,.1,.06,.012][i];return Math.min(.95,Math.max(.05,Math.round((d.p+(rand()*2-1)*dev)*n)/n));});
   const opts=ns.map((n,i)=>`nach ${n} Würfen: ${fmt(vals[i],3)}`);
   return {kind:'mc',prompt:`<table class="t"><tr><th>Anzahl der Würfe</th>${ns.map(n=>`<th>${n}</th>`).join('')}</tr><tr><td>relative Häufigkeit „${d.e}“</td>${vals.map(v=>`<td>${fmt(v,3)}</td>`).join('')}</tr></table>`,
     question:`Ein ${d.g} wird immer weiter geworfen. Welcher Wert ist vermutlich der zuverlässigste Schätzwert für P(${d.e})?`,options:[opts[3],opts[0],opts[1],opts[2]],correct:0,
@@ -788,8 +792,8 @@ const S2PLUSMC=[
     solution:`<div>Bei einem fairen Würfel ist P(6) = ${fr(1,6)} ≈ 16,7 %. Nach 3000 Würfen sollte die relative Häufigkeit nahe bei 16,7 % liegen. ${fmt(fake,1)} % weicht zu stark ab.</div>`};}
 ];
 function s2plus(){
-  if(Math.random()<.5){const t=pick(S2PLUSMC)();return {kind:'mc',...t,correct:0,hints:['Denke an das Gesetz der großen Zahlen: Es gilt für sehr viele Durchführungen.']};}
-  const d=pick(S2DEV),n1=pick([100,200]),n2=pick([300,400,600]),k1=Math.round(n1*(d.p+(Math.random()-.5)*.08)),k2=Math.round(n2*(d.p+(Math.random()-.5)*.04));
+  if(rand()<.5){const t=pick(S2PLUSMC)();return {kind:'mc',...t,correct:0,hints:['Denke an das Gesetz der großen Zahlen: Es gilt für sehr viele Durchführungen.']};}
+  const d=pick(S2DEV),n1=pick([100,200]),n2=pick([300,400,600]),k1=Math.round(n1*(d.p+(rand()-.5)*.08)),k2=Math.round(n2*(d.p+(rand()-.5)*.04));
   return {kind:'prob',answer:(k1+k2)/(n1+n2),ansText:probChain(k1+k2,n1+n2),question:`Zwei Gruppen werfen einen ${d.g}. Gruppe A: ${n1} Würfe, davon ${k1}-mal „${d.e}“. Gruppe B: ${n2} Würfe, davon ${k2}-mal „${d.e}“. Fasst beide Versuchsreihen zusammen und gebt einen Schätzwert für P(${d.e}) an.`,
     hints:['Zusammenfassen heißt: Würfe addieren und Treffer addieren.',`(${k1} + ${k2}) : (${n1} + ${n2})`],
     solution:`<div>Treffer: ${k1} + ${k2} = ${k1+k2}; Würfe: ${n1} + ${n2} = ${n1+n2}</div><div>P(${d.e}) ≈ ${probChain(k1+k2,n1+n2)}</div><div class="muted">Die zusammengefasste Versuchsreihe ist länger. Bei mehr Versuchen ist der Schätzwert im Allgemeinen zuverlässiger. Auch dann sind zufällige Abweichungen möglich.</div>`};
@@ -809,8 +813,8 @@ function s3leicht(){
     hints:['Der Ergebnisraum enthält <b>alle</b> möglichen Ergebnisse – jedes genau einmal.','Gibt es ein Ergebnis, das fehlt oder gar nicht möglich ist?'],
     solution:`<div><b>Ω = ${setS(c.O)}</b></div><div>Das sind alle möglichen Ergebnisse, jedes genau einmal.</div>`};
 }
-function s3standard(){
-  const r=Math.random();
+function s3standard(v){ // v: 0 = Anzahl der Ergebnisse eines Kontexts, 1 = zwei Geräte, 2 = Karten a bis b
+  const r=v==null?rand():[.1,.5,.9][v];
   if(r<.35){const c=pick(S3CTX.slice(2))();return {kind:'num',answer:c.O.length,prompt:c.pic||'',question:`${c.t} Wie viele Ergebnisse enthält der Ergebnisraum Ω?`,hints:['Schreibe Ω zuerst auf. Jedes Ergebnis zählt nur einmal.'],solution:`<div>Ω = ${setS(c.O)}</div><div>Ω enthält <b>${c.O.length}</b> Ergebnisse.</div>`};}
   if(r<.7){const k=pick([1,2]);const O=k===1?['WW','WZ','ZW','ZZ']:['W1','W2','W3','W4','W5','W6','Z1','Z2','Z3','Z4','Z5','Z6'];
     return {kind:'num',answer:O.length,question:k===1?'Eine 1-Euro-Münze und eine 2-Euro-Münze werden gleichzeitig geworfen (W = Wappen, Z = Zahl; zuerst die 1-Euro-Münze). Wie viele Ergebnisse enthält Ω?':'Eine Münze und ein Spielwürfel werden gleichzeitig geworfen (z. B. Ergebnis „W3“ = Wappen und Augenzahl 3). Wie viele Ergebnisse enthält Ω?',
@@ -835,15 +839,15 @@ function s4leicht(){
   return {kind:'set',universe:c.U,answer:E,setName:'E',question:`${c.desc} Ω = ${setS(c.U)}<br>E: „${p.t}“ Gib E als Menge an.`,
     hints:[predHint(p)],solution:`<div>E = <b>${setS(E)}</b></div>`};
 }
-function s4standard(){
+function s4standard(v){ // v: 0 = E als Menge gegeben, 1 = E in Worten gegeben
   const c=pick(NUMCTX.slice(1)),p=pick(preds(c)),E=c.U.filter(p.f),G=c.U.filter(x=>!p.f(x));
-  if(Math.random()<.5)return {kind:'set',universe:c.U,answer:G,setName:EB,question:`${c.desc} Ω = ${setS(c.U)}<br>E = ${setS(E)}. Gib das Gegenereignis ${EB} als Menge an.`,
+  if(v==null?rand()<.5:v===0)return {kind:'set',universe:c.U,answer:G,setName:EB,question:`${c.desc} Ω = ${setS(c.U)}<br>E = ${setS(E)}. Gib das Gegenereignis ${EB} als Menge an.`,
     hints:[`${EB} enthält alle Ergebnisse aus Ω, die <b>nicht</b> in E stehen.`],solution:`<div>${EB} = Ω ohne die Ergebnisse von E</div><div>${EB} = <b>${setS(G)}</b></div>`};
   return {kind:'set',universe:c.U,answer:G,setName:EB,question:`${c.desc} Ω = ${setS(c.U)}<br>E: „${p.t}“ Gib das Gegenereignis ${EB} als Menge an.`,
     hints:['Bestimme zuerst E.',`${EB} enthält alle übrigen Ergebnisse aus Ω.`],solution:`<div>E = ${setS(E)}</div><div>${EB}: „${p.neg}“ &nbsp; ${EB} = <b>${setS(G)}</b></div>`};
 }
 function s4plus(){
-  const r=Math.random(),c=pick(NUMCTX);
+  const r=rand(),c=pick(NUMCTX);
   if(r<.4){const max=c.U[c.U.length-1],k=rint(2,max-2);
     const v=pick([
       {t:`größer als ${k}`,ok:`höchstens ${k}`,w:[`kleiner als ${k}`,`mindestens ${k}`,`größer als ${k-1}`]},
@@ -865,20 +869,20 @@ function s4plus(){
 }
 
 /* ====== Station 5: Wahrscheinlichkeit nach Laplace ====== */
-function s5leicht(){
-  if(Math.random()<.6){const c=NUMCTX[0],p=pick(preds(c)),E=c.U.filter(p.f);
+function s5leicht(v){ // v: 0 = Spielwürfel, 1 = Lostrommel
+  if(v==null?rand()<.6:v===0){const c=NUMCTX[0],p=pick(preds(c)),E=c.U.filter(p.f);
     return {kind:'prob',answer:E.length/6,ansText:probChain(E.length,6),question:`Ein Spielwürfel wird geworfen. Berechne die Wahrscheinlichkeit für E: „${p.t}“`,
       hints:[`Bestimme zuerst E als Menge. ${predHint(p)}`,'P(E) = Anzahl der günstigen Ergebnisse : 6'],solution:`<div>E = ${setS(E)}: ${E.length} günstige von 6 möglichen Ergebnissen</div><div>P(E) = ${probChain(E.length,6)}</div>`};}
   const n=pick([20,25,50,100,200]),g=rint(1,Math.round(n*.4));
   return {kind:'prob',answer:g/n,ansText:probChain(g,n),question:`In einer Lostrommel liegen ${n} Lose, davon sind ${g} Gewinne. Man zieht ein Los. Wie groß ist die Wahrscheinlichkeit für einen Gewinn?`,
     hints:['Jedes Los wird mit gleicher Wahrscheinlichkeit gezogen: Laplace-Experiment.','günstig: Gewinnlose; möglich: alle Lose'],solution:`<div>P(Gewinn) = ${probChain(g,n)}</div>`};
 }
-function s5standard(){
-  const r=Math.random();
-  if(r<.4){const u=urnGen(pick([2,3])),N=u.reduce((s,x)=>s+x[1],0),i=rint(0,u.length-1),[c,k]=u[i],neg=Math.random()<.5;
+function s5standard(v){ // v: 0 = Urne P(Farbe), 1 = Urne P(nicht Farbe), 2 = Zahlenkarten
+  const r=v==null?rand():v<2?.1:.8;
+  if(r<.4){const u=urnGen(pick([2,3])),N=u.reduce((s,x)=>s+x[1],0),i=rint(0,u.length-1),[c,k]=u[i],neg=v==null?rand()<.5:v===1;
     if(!neg)return {kind:'prob',answer:k/N,ansText:probChain(k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne P(${c}).`,hints:['Zähle alle Kugeln.',`günstig: ${adj(c)} Kugeln`],solution:`<div>Anzahl aller Kugeln: ${u.map(x=>x[1]).join(' + ')} = ${N}</div><div>P(${c}) = ${probChain(k,N)}</div>`};
     return {kind:'prob',answer:1-k/N,ansText:probChain(N-k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne die Wahrscheinlichkeit, dass die Kugel <b>nicht</b> ${c} ist.`,hints:['Das ist das Gegenereignis von „'+c+'“.',`P(${EB}) = 1 − P(E)`],solution:`<div>P(${c}) = ${fr(k,N)}</div><div>P(nicht ${c}) = 1 − ${fr(k,N)} = ${probChain(N-k,N)}</div>`};}
-  const c=r<.7?BIGCTX:pick(NUMCTX.slice(2)),p=pick(preds(c)),E=c.U.filter(p.f),N=c.U.length,neg=Math.random()<.35;
+  const c=r<.7?BIGCTX:pick(NUMCTX.slice(2)),p=pick(preds(c)),E=c.U.filter(p.f),N=c.U.length,neg=rand()<.35;
   if(neg)return {kind:'prob',answer:1-E.length/N,ansText:probChain(N-E.length,N),question:`${c.desc} E: „${p.t}“ Berechne P(${EB}).`,hints:[`Bestimme zuerst E = … und P(E). ${predHint(p)}`,`P(${EB}) = 1 − P(E)`],
     solution:`<div>E = ${setS(E)}, P(E) = ${fr(E.length,N)}</div><div>P(${EB}) = 1 − ${fr(E.length,N)} = ${probChain(N-E.length,N)}</div>`};
   return {kind:'prob',answer:E.length/N,ansText:probChain(E.length,N),question:`${c.desc} Berechne die Wahrscheinlichkeit für E: „${p.t}“`,hints:[predHint(p),`P(E) = Anzahl der Elemente von E : ${N}`],
@@ -886,15 +890,15 @@ function s5standard(){
 }
 function t5chance(){
   const a=rint(1,4),b=rint(a+1,9);
-  if(Math.random()<.5)return {kind:'mc',question:`„Die Chance auf einen Gewinn steht ${a} zu ${b}.“ Gemeint ist: ${a} günstige zu ${b} ungünstigen Ergebnissen, alle gleich wahrscheinlich. Wie groß ist die Gewinnwahrscheinlichkeit?`,
-    options:[fracText(a,a+b),fracText(a,b),fracText(b,a+b),fracText(1,b)].filter((x,i,s)=>s.indexOf(x)===i),correct:0,hints:[`Wie viele Ergebnisse gibt es insgesamt? ${a} + ${b}`],
+  if(rand()<.5)return {kind:'mc',question:`„Die Chance auf einen Gewinn steht ${a} zu ${b}.“ Gemeint ist: ${a} günstige zu ${b} ungünstigen Ergebnissen, alle gleich wahrscheinlich. Wie groß ist die Gewinnwahrscheinlichkeit?`,
+    options:[fracText(a,a+b),fracText(a,b),fracText(b,a+b),fracText(1,b),fracText(a,a+b+1),fracText(a+1,a+b)].filter((x,i,s)=>s.indexOf(x)===i).slice(0,4),correct:0,hints:[`Wie viele Ergebnisse gibt es insgesamt? ${a} + ${b}`],
     solution:`<div>Insgesamt ${a} + ${b} = ${a+b} gleich wahrscheinliche Ergebnisse, davon ${a} günstig.</div><div>P(Gewinn) = ${fr(a,a+b)}${red(a,a+b)[0]!==a?' = '+fracText(a,a+b):''}</div>`};
   const n=pick([3,4,5,6,8,10]);return {kind:'mc',question:`Die Wahrscheinlichkeit für einen Gewinn beträgt ${fr(1,n)}. Wie kann man das in der Alltagssprache ausdrücken?`,
     options:[`Die Chance steht 1 zu ${n-1}.`,`Die Chance steht 1 zu ${n}.`,`Die Chance steht ${n-1} zu 1.`,`Die Chance steht 1 zu ${n+1}.`],correct:0,hints:['Bei der „Chance“ vergleicht man günstige mit ungünstigen Ergebnissen.'],
     solution:`<div>1 von ${n} Ergebnissen ist günstig, ${n-1} sind ungünstig.</div><div><b>Die Chance steht 1 zu ${n-1}.</b></div>`};
 }
 function s5plus(){
-  const r=Math.random();
+  const r=rand();
   if(r<.4)return t5chance();
   if(r<.7){const R=rint(1,4),k=pick([3,4,5]),N=R*k,B0=rint(1,N-R-1),add=N-R-B0;
     return {kind:'num',answer:add,question:`In einer Urne liegen ${R} rote und ${B0} blaue Kugeln. Wie viele blaue Kugeln muss man hinzufügen, damit P(rot) = ${fr(1,k)} ist?`,
@@ -929,16 +933,16 @@ function s6leicht(){
   return {kind:'prob',answer:w.cnt[i]/w.n,ansText:probChain(w.cnt[i],w.n),prompt:wheelSvg(w.secs)+wheelLegend(w.cols),question:`Das Glücksrad hat ${w.n} gleich große Felder. Berechne P(${c}).`,
     hints:['Zähle die Felder der Farbe.',`P(${c}) = Anzahl ${adj(c)} Felder : ${w.n}`],solution:`<div>${w.cnt[i]} von ${w.n} gleich großen Feldern sind ${c}.</div><div>P(${c}) = ${probChain(w.cnt[i],w.n)}</div>`};
 }
-function s6standard(){
+function s6standard(v){ // v: 0 = P am Winkel-Glücksrad, 1 = erwartete Anzahl
   const w=angWheel(),i=rint(0,w.cols.length-1),c=w.cols[i],a=w.ang[i];
-  if(Math.random()<.65)return {kind:'prob',answer:a/360,ansText:probChain(a,360),prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Am Glücksrad stehen die Mittelpunktswinkel der Felder. Berechne P(${c}).`,
+  if(v==null?rand()<.65:v===0)return {kind:'prob',answer:a/360,ansText:probChain(a,360),prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Am Glücksrad stehen die Mittelpunktswinkel der Felder. Berechne P(${c}).`,
     hints:[`Addiere die Winkel aller ${adj(c)} Felder.`,'P = Winkel : 360°'],solution:`<div>Winkel für ${c}: ${a}°</div><div>P(${c}) = ${fr(a+'°','360°')} = ${probChain(a,360)}</div>`};
   const N=pick([120,240,360,600,720]),e=N*a/360;
   return {kind:'num',answer:e,prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Das Glücksrad wird ${N}-mal gedreht. Wie oft erwartest du ungefähr „${c}“?`,
     hints:[`Berechne zuerst P(${c}) = ${a}° : 360°.`,`Erwartung = P(${c}) · ${N}`],solution:`<div>P(${c}) = ${fr(a,360)} = ${fracText(a,360)}</div><div>${fracText(a,360)} · ${N} = <b>${fmt(e,1)}</b></div><div class="muted">Man erwartet ungefähr ${fmt(e,1)}-mal ${c}; das tatsächliche Ergebnis schwankt.</div>`};
 }
 function s6plus(){
-  let r1,n1,r2,n2;do{n1=rint(4,10);r1=rint(1,n1-1);n2=rint(4,12);r2=rint(1,n2-1);}while(n1===n2||(Math.abs(r1/n1-r2/n2)>.15)||(Math.abs(r1/n1-r2/n2)<1e-9&&Math.random()<.7));
+  let r1,n1,r2,n2;do{n1=rint(4,10);r1=rint(1,n1-1);n2=rint(4,12);r2=rint(1,n2-1);}while(n1===n2||(Math.abs(r1/n1-r2/n2)>.15)||(Math.abs(r1/n1-r2/n2)<1e-9&&rand()<.7));
   const eq=Math.abs(r1/n1-r2/n2)<1e-9,A=r1/n1>r2/n2;
   const opts=eq?['bei beiden gleich','bei Urne A','bei Urne B']:A?['bei Urne A','bei Urne B','bei beiden gleich']:['bei Urne B','bei Urne A','bei beiden gleich'];
   return {kind:'mc',prompt:`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><div style="text-align:center"><b>Urne A</b>${urnSvg([['rot',r1],['blau',n1-r1]])}</div><div style="text-align:center"><b>Urne B</b>${urnSvg([['rot',r2],['blau',n2-r2]])}</div></div>`,
@@ -975,7 +979,7 @@ function schnurExp(body,done){
   function step2(){
     let big=0,n=0;const res=h('div');
     const sim=h('button',{class:'btn',type:'button'},'50-mal verknoten (Simulation)');
-    sim.addEventListener('click',()=>{for(let i=0;i<50;i++){n++;if(Math.random()<2/3)big++;}
+    sim.addEventListener('click',()=>{for(let i=0;i<50;i++){n++;if(rand()<2/3)big++;}
       res.innerHTML=`<table class="t"><tr><th></th><th>ein großer Kreis</th><th>zwei kleine Kreise</th><th>gesamt</th></tr><tr><td>absolute Häufigkeit</td><td>${big}</td><td>${n-big}</td><td>${n}</td></tr><tr><td>relative Häufigkeit</td><td>${pct(big/n)}</td><td>${pct((n-big)/n)}</td><td>100 %</td></tr></table>`;
       if(n>=200&&!q3.parentNode){body.append(q3);step3();}});
     const q3=h('div');
@@ -1044,48 +1048,68 @@ function zTask(withRepl,ev,showTree){
     hints:[showTree?'Suche den passenden Pfad bzw. die passenden Pfade im Baumdiagramm.':`Zeichne ein Baumdiagramm. ${withRepl?'Mit Zurücklegen bleiben die Wahrscheinlichkeiten in der 2. Stufe gleich.':'Ohne Zurücklegen ist in der 2. Stufe eine Kugel weniger in der Urne.'}`,'Entlang eines Pfades multiplizieren, mehrere Pfade addieren.'],
     solution:(showTree?'':treeSvg({p:z.p,q:z.q}))+z.sol};
 }
-const s8leicht=()=>zTask(Math.random()<.5,pick(['RR','BB']),true);
-const s8standard=()=>zTask(Math.random()<.35,pick(['RR','BB','RB','vers']),Math.random()<.5);
-const s8plus=()=>zTask(Math.random()<.3,pick(['vers','mind','vers','mind','RB']),false);
+const s8leicht=()=>zTask(rand()<.5,pick(['RR','BB']),true);
+const s8standard=()=>zTask(rand()<.35,pick(['RR','BB','RB','vers']),rand()<.5);
+const s8plus=()=>zTask(rand()<.3,pick(['vers','mind','vers','mind','RB']),false);
 
 /* ====== Abschluss-Check ====== */
+/* Jede Position hat eine feste Kompetenz und einen festen Aufgabentyp. Zufällig sind nur Zahlen und Kontexte.
+   So sind alle Varianten vergleichbar schwer. Punkte: 1 = ein Schritt, 2 = mehrere Schritte. */
 const A7=[
- {st:1,pts:1,gen:s1leicht},
- {st:1,pts:2,gen(){const t=s1plus();return t.kind==='mc'?s1plus():t;}},
- {st:2,pts:1,gen:s2leicht},
- {st:2,pts:1,gen(){const t=pick(S2PLUSMC)();return {kind:'mc',...t,correct:0};}},
- {st:3,pts:1,gen:s3leicht},
- {st:3,pts:1,gen(){const t=s3standard();return t;}},
- {st:4,pts:1,gen:s4leicht},
- {st:4,pts:2,gen:s4standard},
- {st:5,pts:1,gen:s5leicht},
- {st:5,pts:2,gen:s5standard},
- {st:5,pts:1,gen:t5chance},
- {st:6,pts:2,gen(){return Math.random()<.5?s6plus():s6standard();}}
+ {st:1,pts:1,komp:'relative Häufigkeit berechnen',gen:s1leicht},
+ {st:1,pts:2,komp:'relative Häufigkeit eines Ereignisses aus einer Tabelle berechnen',gen:()=>s1plus(0)},
+ {st:2,pts:1,komp:'Wahrscheinlichkeit mit einer langen Versuchsreihe schätzen',gen:s2leicht},
+ {st:2,pts:1,komp:'Gesetz der großen Zahlen deuten',gen(){const t=pick(S2PLUSMC)();return {kind:'mc',...t,correct:0,hints:[]};}},
+ {st:3,pts:1,komp:'Ergebnisraum angeben',gen:s3leicht},
+ {st:3,pts:1,komp:'Anzahl der Ergebnisse im Ergebnisraum bestimmen',gen:()=>s3standard(0)},
+ {st:4,pts:1,komp:'Ereignis als Menge angeben',gen:s4leicht},
+ {st:4,pts:2,komp:'Gegenereignis aus einer Beschreibung als Menge angeben',gen:()=>s4standard(1)},
+ {st:5,pts:1,komp:'Laplace-Wahrscheinlichkeit berechnen',gen:()=>s5leicht(0)},
+ {st:5,pts:2,komp:'Wahrscheinlichkeit des Gegenereignisses berechnen',gen:()=>s5standard(1)},
+ {st:5,pts:1,komp:'Chance und Wahrscheinlichkeit unterscheiden',gen:t5chance},
+ {st:6,pts:2,komp:'Wahrscheinlichkeit am Glücksrad mit Mittelpunktswinkeln bestimmen',gen:()=>s6standard(0)}
 ];
+// Abschluss-Check-Variante: gleiche Nummer = gleiche Aufgaben (für Lehrkräfte, gemeinsame Besprechung, Tests)
+const A7tasks=seed=>withSeed(seed,()=>A7.map((a,i)=>({...a.gen(),st:a.st,pts:a.pts,komp:a.komp,pos:i+1})));
+const newVariant=()=>10000+Math.floor(Math.random()*90000);
+const URL_VAR=(()=>{const v=+(new URLSearchParams(location.search).get('variante')||'');return Number.isInteger(v)&&v>=10000&&v<=99999?v:null;})();
 const A7MAX=A7.reduce((s,t)=>s+t.pts,0),A7PASS=Math.ceil(A7MAX/2);
 const ST_SHORT={1:'Häufigkeiten',2:'Gesetz der großen Zahlen',3:'Ergebnisraum',4:'Ereignis und Gegenereignis',5:'Laplace-Wahrscheinlichkeit',6:'Schätzen und vergleichen'};
+// Kurze Fehleranalyse für die Auswertung (typische Fehler)
+function errNote(t){
+  if(t.ok||t.given==null)return '';
+  if(t.kind==='prob'&&t.r){
+    if(Math.abs(t.answer-.5)>.02&&probOk(t.r,1-t.answer))return 'Du hast vermutlich die Wahrscheinlichkeit des Gegenereignisses berechnet.';
+    const n=probNear(t.r,t.answer);if(n)return n.replace(/^(Fast!|Noch nicht\.) /,'Knapp daneben: ');
+  }
+  if(t.kind==='set'&&t.sel){const G=t.universe.filter(u=>!t.answer.includes(u));
+    if(G.length===t.sel.length&&G.every(x=>t.sel.includes(x)))return 'Du hast das Gegenereignis angegeben. Lies genau, welche Menge gesucht ist.';
+    const fehlt=t.answer.filter(x=>!t.sel.includes(x)),zuviel=t.sel.filter(x=>!t.answer.includes(x));
+    return [fehlt.length?`Es fehlt: ${fehlt.join('; ')}.`:'',zuviel.length?`Gehört nicht dazu: ${zuviel.join('; ')}.`:''].filter(Boolean).join(' ');
+  }
+  return '';
+}
 function abschluss(body,done){
-  const box=h('div');body.append(box);let tasks=[],idx=0;
-  body.prepend(h('p',{class:'muted'},`${A7.length} Aufgaben aus allen Stationen, insgesamt ${A7MAX} Punkte. Bestanden ab ${A7PASS} Punkten. Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.`));
-  function start(){tasks=A7.map(a=>({...a.gen(),st:a.st,pts:a.pts}));idx=0;show();}
+  const box=h('div');body.append(box);let tasks=[],idx=0,variant=0,first=true;
+  body.prepend(h('p',{class:'muted'},`${A7.length} Aufgaben aus allen Stationen, insgesamt ${A7MAX} Punkte. Bestanden ab ${A7PASS} Punkten. Jede Aufgabe prüft eine feste Kompetenz, nur Zahlen und Beispiele wechseln. Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.`));
+  function start(){variant=first&&URL_VAR?URL_VAR:newVariant();first=false;tasks=A7tasks(variant);idx=0;show();}
   function show(){
     box.innerHTML='';if(idx>=tasks.length)return finish();
     const t=tasks[idx];
     box.append(h('div',{class:'pb'},h('i',{style:`width:${idx/tasks.length*100}%`})),
-      h('p',{class:'muted'},`Aufgabe ${idx+1} von ${tasks.length} · ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · Du hast nur einen Versuch. Ob deine Antwort stimmt, siehst du in der Auswertung.`));
+      h('p',{class:'muted'},`Variante ${variant} · Aufgabe ${idx+1} von ${tasks.length} · ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · Du hast nur einen Versuch. Ob deine Antwort stimmt, siehst du in der Auswertung.`));
     if(t.prompt)box.append(h('div',{html:t.prompt}));
     const qb=h('div',{class:'q'},h('p',{class:'qt',html:t.question}));box.append(qb);
     const nxt=()=>nextBtn(box,idx<tasks.length-1?'Weiter →':'Auswerten',()=>{idx++;show();});
     if(t.kind==='mc'){
       const list=h('div',{class:'opts'});
       shuffle(t.options.map((_,i)=>i)).forEach(i=>{const b=h('button',{class:'opt',type:'button',html:t.options[i]});
-        b.addEventListener('click',()=>{if(b.disabled)return;[...list.children].forEach(x=>x.disabled=true);b.classList.add('sel');t.given=t.options[i];t.ok=i===(t.correct||0);nxt();});list.append(b);});
+        b.addEventListener('click',()=>{if(b.disabled)return;[...list.children].forEach(x=>x.disabled=true);b.classList.add('sel');b.setAttribute('aria-pressed','true');t.given=t.options[i];t.ok=i===(t.correct||0);nxt();});list.append(b);});
       qb.append(list);
     }else{
       const w=ansWidget(t),fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Antwort abgeben');let sent=false;
       const sub=()=>{if(sent)return;const r=w.read();if(r.status==='nan'){fb.className='fb bad';fb.textContent=r.msg;return;}
-        sent=true;w.disable();btn.disabled=true;fb.className='fb';fb.textContent='Antwort gespeichert.';t.given=r.shown;t.ok=r.ok;nxt();};
+        sent=true;w.disable();btn.disabled=true;fb.className='fb';fb.textContent='Antwort gespeichert.';t.given=r.shown;t.ok=r.ok;t.r=r.r;t.sel=r.sel;nxt();};
       btn.addEventListener('click',sub);if(w.input)w.input.addEventListener('keydown',e=>{if(e.key==='Enter')sub();});
       qb.append(h('div',{},w.el,' ',btn),fb);setTimeout(()=>w.focus(),50);
     }
@@ -1093,16 +1117,22 @@ function abschluss(body,done){
   }
   function finish(){
     const score=tasks.reduce((s,t)=>s+(t.ok?t.pts:0),0),pass=score>=A7PASS;
-    box.append(h('h3',{},`Ergebnis: ${score} von ${A7MAX} Punkten`));
+    box.append(h('h3',{},`Ergebnis: ${score} von ${A7MAX} Punkten`),h('p',{class:'muted'},`Variante ${variant}`));
     const per={};tasks.forEach(t=>{per[t.st]=per[t.st]||{p:0,m:0};per[t.st].m+=t.pts;if(t.ok)per[t.st].p+=t.pts;});
     const tb=h('table',{class:'t'},h('tr',{},h('th',{},'Station'),h('th',{},'Punkte'),h('th',{},'Empfehlung')));
     const weak=[];Object.keys(per).forEach(k=>{const v=per[k],full=v.p===v.m;if(!full)weak.push(k);
-      tb.append(h('tr',{},h('td',{style:'text-align:left'},`${k}: ${ST_SHORT[k]}`),h('td',{},`${v.p} / ${v.m}`),h('td',{class:full?'fb ok':'fb bad'},full?'✓ sicher':`Wiederhole Station ${k} (Merkkasten, Üben)`)));});
-    box.append(h('div',{class:'card',style:'margin:8px 0'},h('p',{class:'qt'},'Auswertung nach Stationen'),tb,
+      const miss=tasks.filter(t=>t.st===+k&&!t.ok).map(t=>t.komp);
+      tb.append(h('tr',{},h('td',{style:'text-align:left'},`${k}: ${ST_SHORT[k]}`),h('td',{},`${v.p} / ${v.m}`),h('td',{class:full?'fb ok':'fb bad',style:'text-align:left'},full?'✓ sicher':`Wiederhole Station ${k} (Merkkasten, Üben): ${miss.join('; ')}`)));});
+    box.append(h('div',{class:'card',style:'margin:8px 0'},h('p',{class:'qt'},'Auswertung nach Stationen'),h('div',{class:'tw'},tb),
       h('p',{class:'muted',style:'margin-bottom:0'},weak.length?`Tipp: Lies zuerst die Merkkästen der Stationen ${weak.join(', ')} im Merkheft nach und löse dort noch einmal Übungsaufgaben.`:'Hervorragend – alle Stationen sicher!')));
     const rev=h('div',{class:'card',style:'margin:8px 0'},h('p',{class:'qt'},'Alle Aufgaben mit Lösungsweg'));
-    tasks.forEach((t,k)=>{const det=h('details',{},h('summary',{html:`<b>${k+1}.</b> ${t.ok?'✓':'✗'} Station ${t.st} · ${t.ok?t.pts:0} / ${t.pts} ${t.pts===1?'Punkt':'Punkte'}`}),
-      h('div',{html:t.question}),h('div',{class:t.ok?'fb ok':'fb bad',html:`Deine Antwort: ${t.kind==='mc'?t.given:esc(t.given)}`+(t.ok?'':`<br>Richtig: ${ansText(t)}`)}),h('div',{class:'sol',html:t.solution}));
+    tasks.forEach((t,k)=>{const note=errNote(t);
+      const det=h('details',{},h('summary',{html:`<b>${k+1}.</b> ${t.ok?'✓':'✗'} Station ${t.st} · ${t.ok?t.pts:0} / ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · ${t.komp}`}),
+      t.prompt?h('div',{html:t.prompt}):null,h('div',{class:'qt',html:t.question}),
+      h('div',{class:t.ok?'fb ok':'fb bad',html:`Deine Antwort: ${t.kind==='prob'?esc(t.given):t.given}`+(t.ok?'':`<br>Richtig: ${ansText(t)}`)}),
+      note?h('div',{class:'hint'},'🔎 '+note):null,
+      h('div',{class:'sol',html:t.solution}),
+      t.ok?null:h('p',{class:'muted'},`Wiederholen: Station ${t.st} (${ST_SHORT[t.st]}) – Merkkasten lesen und auf dem Niveau „standard“ üben.`));
       if(!t.ok)det.open=true;rev.append(h('div',{class:'q'},det));});
     box.append(rev);
     if(pass){
@@ -1117,6 +1147,13 @@ function abschluss(body,done){
     box.scrollIntoView({behavior:'smooth',block:'start'});
   }
   start();
+}
+// Lehrkraft: eine Variante mit allen Lösungen ansehen
+function variantPreview(v){
+  const box=h('div');
+  A7tasks(v).forEach((t,k)=>box.append(h('div',{class:'q'},h('p',{class:'qt'},`${k+1}. Station ${t.st} · ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · ${t.komp}`),
+    t.prompt?h('div',{html:t.prompt}):null,h('div',{html:t.question}),h('div',{class:'fb ok',html:'Lösung: '+ansText(t)}),h('div',{class:'sol',html:t.solution}))));
+  return box;
 }
 
 /* ====== Stationen ====== */
@@ -1491,6 +1528,16 @@ function teacherCard(){
     out.append(t,h('p',{class:'muted',style:'margin:12px 0 0'},`Station ${ABS} (Abschluss-Check, bestanden ab ${A7PASS} Punkten):`),t7);};
   inp.addEventListener('change',drawT);drawT();
   card.append(h('label',{},'Datum: ',inp),out);
+  // Abschluss-Check-Varianten
+  const vin=h('input',{type:'text',inputmode:'numeric',class:'num',style:'width:120px','aria-label':'Variantennummer',placeholder:'z. B. 12345'}),vout=h('div');
+  const vbtn=h('button',{class:'btn sec',type:'button'},'Aufgaben mit Lösungen anzeigen');
+  vbtn.addEventListener('click',()=>{vout.innerHTML='';const v=+vin.value.trim();
+    if(!(Number.isInteger(v)&&v>=10000&&v<=99999)){vout.append(h('p',{class:'fb bad'},'Gib eine fünfstellige Variantennummer ein (10000 bis 99999).'));return;}
+    const url=location.href.split('?')[0]+'?'+(URL_WPFG?`wpfg=${URL_WPFG}&`:'')+'variante='+v;
+    vout.append(h('p',{class:'muted'},'Link für die Klasse (erster Versuch mit genau diesen Aufgaben, Wiederholungen bekommen neue Aufgaben): ',h('code',{},url)),variantPreview(v));});
+  card.append(h('h3',{style:'margin-top:16px'},'Abschluss-Check: Varianten'),
+    h('p',{class:'muted'},'Jeder Abschluss-Check hat eine Variantennummer (steht über jeder Aufgabe und in der Auswertung). Gleiche Nummer bedeutet gleiche Aufgaben. So kannst du eine Variante nachvollziehen oder gemeinsam besprechen.'),
+    h('div',{},vin,' ',vbtn),vout);
   return card;
 }
 function station(n){
