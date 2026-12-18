@@ -5,7 +5,7 @@ let browser;
 test.before(async()=>{browser=await launch();});
 test.after(async()=>{await browser.close();});
 
-const BREITEN=[320,390,768,1024,1440];
+const BREITEN=[320,375,390,507,768,1024,1440];
 // Rendert alle Schritte einer Station untereinander und löst typische dynamische Inhalte aus
 async function alleSchritte(page,n){
   await page.evaluate(n=>{station(n);const st=STATIONS[n];app.querySelectorAll('section.step').forEach(x=>x.remove());

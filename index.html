@@ -49,7 +49,7 @@ p{margin:0 0 10px}
 
 /* Flächen: Karten nur für Arbeitsschritte, Einleitungen liegen frei auf dem Hintergrund */
 .card,.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:14px 0}
-main>.card:first-child{background:transparent;border:0;padding:8px 2px 6px}
+main>.card:first-child,main>.back+.card{background:transparent;border:0;padding:8px 2px 6px}
 .step{position:relative}
 .step.done{border-color:#BFDCC8}
 .step.done>h3{color:var(--mut)}
@@ -139,6 +139,8 @@ svg.fig{max-width:100%;height:auto;display:block;margin:10px auto;background:#ff
 .wtag{font-size:.6em;font-weight:600;opacity:.85;white-space:nowrap}
 .wchoice{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
 .fb.todo{color:var(--orange)}
+.wdh{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.back{margin:0 0 6px}
 .a7start ul{margin:6px 0 14px;padding-left:20px}.a7start li{margin:4px 0}
 .cards h3{margin-top:0}.ckd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ink)}
 .ckd .checkin{margin-top:4px}
@@ -224,9 +226,10 @@ const VIDEOS={
   s6:{videoId:'',query:'Wahrscheinlichkeit Glücksrad schätzen berechnen'},
   s8:{videoId:'',query:'Baumdiagramm Pfadregeln ohne Zurücklegen'}
 };
-const KEY='lernpfad-daten-und-zufall-v1';
 // Lehrkraft-Ansicht nur mit ?lehrer=1 (nicht mit ?lehrer=0 oder leerem Parameter)
 const TEACHER=new URLSearchParams(location.search).get('lehrer')==='1';
+// Lehrkraft-Ansicht speichert getrennt: Ausprobieren verändert nie den Lernfortschritt auf dem Gerät
+const KEY='lernpfad-daten-und-zufall-v1'+(TEACHER?'-lehrkraft':'');
 const ABS=7,ZUS=8; // Station 7 = Abschluss-Check, Station 8 = Zusatz Baumdiagramm
 
 /* ====== Helfer ====== */
@@ -323,6 +326,7 @@ function migrate(s){
   const v=+s.v||1;
   if(v<2&&s.prog&&s.prog[5]>=2)s.prog[5]++;
   if(v<2&&s.prog&&s.prog[8]>=2)s.prog[8]++; // Station 8: neuer Schritt „Mit oder ohne Zurücklegen?“
+  if(v<2)delete s.a7run; // Abschluss-Check: Aufgaben 2, 10, 12 sind jetzt zweiteilig, alte Zwischenstände passen nicht mehr
   s.v=SCHEMA;
 }
 // Generation: ändert sich beim Zurücksetzen. Ein anderer Tab mit veralteter Ansicht schreibt dann nicht mehr, sondern lädt neu.
@@ -548,15 +552,16 @@ function ansWidget(t){
       disable(){btns.forEach(b=>b.disabled=true);eb.disabled=true;},focus(){}};
   }
   const isP=t.kind==='prob',isInt=!isP&&t.int!==false&&Number.isInteger(t.answer);
-  const inp=h('input',{class:'num',type:'text',inputmode:isP?'text':'decimal',autocomplete:'off',placeholder:isP?'z. B. 1/4 oder 25 %':isInt?'Anzahl':'Ergebnis'});
-  return {el:h('span',{},inp,t.unit?' '+t.unit:'',isP?h('span',{class:'muted rule'},PROB_RULE):isInt?h('span',{class:'muted rule'},'Anzahl: ganze Zahl'):null),input:inp,
+  const wort=t.unit==='°'?'Winkel':'Anzahl';
+  const inp=h('input',{class:'num',type:'text',inputmode:isP?'text':'decimal',autocomplete:'off',placeholder:isP?'z. B. 1/4 oder 25 %':isInt?wort:'Ergebnis'});
+  return {el:h('span',{},inp,t.unit?' '+t.unit:'',isP?h('span',{class:'muted rule'},PROB_RULE):isInt?h('span',{class:'muted rule'},`${wort}: ganze Zahl`):null),input:inp,
     read(){
       if(isP){const r=parseProb(inp.value);if(r.err)return {status:'nan',msg:r.err};return {status:'ok',ok:probOk(r,t.answer,t.tol),r,v:r.v,shown:inp.value.trim()};}
       let s=inp.value.replace(/\s+/g,'').replace(/^−/,'-');
       if(isInt&&/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,''); // Tausenderpunkt (1.000)
       const v=pn(s);if(isNaN(v))return {status:'nan',msg:s?'Gib eine Zahl ein, z. B. 12 oder 2,5.':'Bitte gib eine Zahl ein.'};
-      if(isInt&&v<0)return {status:'nan',msg:'Eine Anzahl kann nicht negativ sein.'};
-      if(isInt&&!Number.isInteger(v))return {status:'nan',msg:'Gesucht ist eine Anzahl. Gib eine ganze Zahl ein.'};
+      if(isInt&&v<0)return {status:'nan',msg:`${wort==='Winkel'?'Ein Winkel':'Eine Anzahl'} kann hier nicht negativ sein.`};
+      if(isInt&&!Number.isInteger(v))return {status:'nan',msg:`Gesucht ist ${wort==='Winkel'?'ein Winkel in ganzen Grad':'eine Anzahl'}. Gib eine ganze Zahl ein.`};
       return {status:'ok',ok:Math.abs(v-t.answer)<=(t.tol==null?.001:t.tol),v,shown:nf(v)+(t.unit?' '+t.unit:'')};
     },
     disable(){inp.disabled=true;},focus(){inp.focus();}};
@@ -565,6 +570,7 @@ function ansText(t){
   if(t.kind==='mc')return t.options[t.correct||0];
   if(t.ansText)return t.ansText;
   if(t.kind==='set')return `${t.setName||'E'} = ${setS(t.answer)}`;
+  if(t.kind==='multi')return t.parts.map(p=>`${p.q.split(')')[0]}) ${ansText(p)}`).join(' · ');
   if(t.kind==='prob')return `${fmt(t.answer,3)} = ${pct(t.answer)}`;
   return nf(t.answer)+(t.unit?' '+t.unit:'');
 }
@@ -641,7 +647,7 @@ function practice(body,n,gens,need,done){
   const tabs=h('div',{class:'tabs'}),area=h('div'),cnt=h('div',{class:'muted'});
   const names={leicht:'🟢 leicht',standard:'🟡 standard',plus:'🔴 plus'};
   tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Niveau wählen');
-  Object.keys(names).forEach(k=>{const t=h('button',{class:'tab'+(k===niv?' on':''),type:'button','aria-pressed':String(k===niv)},names[k]);t.addEventListener('click',()=>{niv=k;[...tabs.children].forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});t.classList.add('on');t.setAttribute('aria-pressed','true');newTask(true);});tabs.append(t);});
+  Object.keys(names).forEach(k=>{const t=h('button',{class:'tab'+(k===niv?' on':''),type:'button','aria-pressed':String(k===niv)},names[k]);t.addEventListener('click',()=>{if(k===niv)return; /* aktives Niveau erneut angetippt: Aufgabe bleibt */niv=k;[...tabs.children].forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});t.classList.add('on');t.setAttribute('aria-pressed','true');newTask(true);});tabs.append(t);});
   body.append(h('p',{class:'muted'},`Löse mindestens ${need} Aufgaben richtig. Wähle dein Niveau – du kannst jederzeit wechseln. Eine Aufgabe zählt, wenn du sie ohne Lösungsweg schaffst (Auswahlaufgaben im 1. Versuch, Eingabeaufgaben spätestens im 2. Versuch). Tipps sind erlaubt. Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.`),tabs,area,cnt);
   const upd=()=>{cnt.textContent=`✓ ${solved} von ${need} gezählten Aufgaben gelöst`;};
   function newTask(focus){
@@ -836,7 +842,7 @@ function s1plus(v){ // v: 0 = Tabelle (Ereignis), 1 = Vergleich (Auswahl); sonst
     const ev=pick([{t:'eine gerade Augenzahl',s:[2,4,6]},{t:'eine Augenzahl größer als 4',s:[5,6]},{t:'eine Primzahl',s:[2,3,5]},{t:'eine Augenzahl von höchstens 2',s:[1,2]}]);
     const k=ev.s.reduce((a,x)=>a+cnt[x-1],0);
     const tb=`<table class="t"><tr><th>Augenzahl</th>${range(1,6).map(x=>`<th>${x}</th>`).join('')}</tr><tr><td>absolute Häufigkeit</td>${cnt.map(x=>`<td>${x}</td>`).join('')}</tr></table>`;
-    return {kind:'prob',answer:k/n,ansText:probChain(k,n),prompt:`<p>Ein Spielwürfel wurde ${n}-mal geworfen:</p>${tb}`,question:`Berechne die relative Häufigkeit für ${ev.t}.`,
+    return {kind:'prob',k,n,answer:k/n,ansText:probChain(k,n),prompt:`<p>Ein Spielwürfel wurde ${n}-mal geworfen:</p>${tb}`,question:`Berechne die relative Häufigkeit für ${ev.t}.`,
       hints:[`Welche Augenzahlen gehören dazu? ${setS(ev.s)}`,'Addiere ihre absoluten Häufigkeiten und teile durch die Anzahl der Würfe.'],
       solution:`<div>${ev.s.map(x=>cnt[x-1]).join(' + ')} = ${k}</div><div>relative Häufigkeit = ${probChain(k,n)}</div>`};
   }
@@ -1136,7 +1142,7 @@ function s5standard(v){ // v: 0 = Urne P(Farbe), 1 = Urne P(nicht Farbe), 2 = Za
   const r=v==null?rand():v<2?.1:.8;
   if(r<.4){const u=urnGen(pick([2,3])),N=u.reduce((s,x)=>s+x[1],0),i=rint(0,u.length-1),[c,k]=u[i],neg=v==null?rand()<.5:v===1;
     if(!neg)return {kind:'prob',answer:k/N,ansText:probChain(k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne P(${c}).`,hints:['Zähle alle Kugeln.',`günstig: ${adj(c)} Kugeln`],solution:`<div>Anzahl aller Kugeln: ${u.map(x=>x[1]).join(' + ')} = ${N}</div><div>P(${c}) = ${probChain(k,N)}</div>`};
-    return {kind:'prob',answer:1-k/N,ansText:probChain(N-k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne die Wahrscheinlichkeit, dass die Kugel <b>nicht</b> ${c} ist.`,hints:['Das ist das Gegenereignis von „'+c+'“.',`P(${EB}) = 1 − P(E)`],solution:`<div>P(${c}) = ${fr(k,N)}</div><div>P(nicht ${c}) = 1 − ${fr(k,N)} = ${probChain(N-k,N)}</div>`};}
+    return {kind:'prob',k,N,farbe:c,answer:1-k/N,ansText:probChain(N-k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne die Wahrscheinlichkeit, dass die Kugel <b>nicht</b> ${c} ist.`,hints:['Das ist das Gegenereignis von „'+c+'“.',`P(${EB}) = 1 − P(E)`],solution:`<div>P(${c}) = ${fr(k,N)}</div><div>P(nicht ${c}) = 1 − ${fr(k,N)} = ${probChain(N-k,N)}</div>`};}
   const c=r<.7?BIGCTX:pick(NUMCTX.slice(2)),p=pick(preds(c)),E=c.U.filter(p.f),N=c.U.length,neg=rand()<.35;
   if(neg)return {kind:'prob',answer:1-E.length/N,ansText:probChain(N-E.length,N),question:`${c.desc} E: „${p.t}“ Berechne P(${EB}).`,hints:[`Bestimme zuerst E = … und P(E). ${predHint(p)}`,`P(${EB}) = 1 − P(E)`],
     solution:`<div>E = ${setS(E)}, P(E) = ${fr(E.length,N)}</div><div>P(${EB}) = 1 − ${fr(E.length,N)} = ${probChain(N-E.length,N)}</div>`};
@@ -1193,7 +1199,7 @@ function s6leicht(){
 }
 function s6standard(v){ // v: 0 = P am Winkel-Glücksrad, 1 = erwartete Anzahl
   const w=angWheel(),i=rint(0,w.cols.length-1),c=w.cols[i],a=w.ang[i];
-  if(v==null?rand()<.65:v===0)return {kind:'prob',answer:a/360,ansText:probChain(a,360),prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Am Glücksrad stehen die Mittelpunktswinkel der Felder. Berechne P(${c}).`,
+  if(v==null?rand()<.65:v===0)return {kind:'prob',winkel:a,farbe:c,answer:a/360,ansText:probChain(a,360),prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Am Glücksrad stehen die Mittelpunktswinkel der Felder. Berechne P(${c}).`,
     hints:[`Addiere die Winkel aller ${adj(c)} Felder.`,'P = Winkel : 360°'],solution:`<div>Winkel für ${c}: ${a}°</div><div>P(${c}) = ${fr(a+'°','360°')} = ${probChain(a,360)}</div>`};
   const N=pick([120,240,360,600,720]),e=N*a/360;
   return {kind:'num',answer:e,prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Das Glücksrad wird ${N}-mal gedreht. Wie oft erwartest du ungefähr „${c}“?`,
@@ -1365,9 +1371,13 @@ const s8plus=()=>zTask(rand()<.3,pick(['vers','mind','vers','mind','RB']),false)
 /* ====== Abschluss-Check ====== */
 /* Jede Position hat eine feste Kompetenz und einen festen Aufgabentyp. Zufällig sind nur Zahlen und Kontexte.
    So sind alle Varianten vergleichbar schwer. Punkte: 1 = ein Schritt, 2 = mehrere Schritte. */
+// Zweiteilige Aufgabe (2 Punkte): Zwischenschritt und Ergebnis je 1 Punkt. folge(a) = Ergebnis, das zu einem falschen Zwischenschritt passt (Folgefehler).
+const multi=(t,question,parts)=>({...t,question,kind:'multi',parts:parts.map(p=>({pts:1,...p}))});
 const A7=[
  {st:1,pts:1,komp:'relative Häufigkeit berechnen',gen:s1leicht},
- {st:1,pts:2,komp:'relative Häufigkeit eines Ereignisses aus einer Tabelle berechnen',gen:()=>s1plus(0)},
+ {st:1,pts:2,komp:'relative Häufigkeit eines Ereignisses aus einer Tabelle berechnen',gen:()=>{const t=s1plus(0);return multi(t,t.question.replace(/^Berechne die relative Häufigkeit für (.*)\.$/,'Betrachte das Ereignis: $1.'),[
+   {kind:'num',q:'a) Wie oft ist das Ereignis insgesamt eingetreten?',answer:t.k},
+   {kind:'prob',q:'b) Berechne die relative Häufigkeit.',answer:t.k/t.n,ansText:probChain(t.k,t.n),folge:a=>a/t.n}]);}},
  {st:2,pts:1,komp:'Wahrscheinlichkeit mit einer langen Versuchsreihe schätzen',gen:s2leicht},
  {st:2,pts:1,komp:'Gesetz der großen Zahlen deuten',gen(){const t=pick(S2PLUSMC)();return {kind:'mc',...t,correct:0,hints:[]};}},
  {st:3,pts:1,komp:'Ergebnisraum angeben',gen:s3leicht},
@@ -1375,10 +1385,29 @@ const A7=[
  {st:4,pts:1,komp:'Ereignis als Menge angeben',gen:s4leicht},
  {st:4,pts:2,komp:'Gegenereignis aus einer Beschreibung als Menge angeben',gen:()=>s4standard(1)},
  {st:5,pts:1,komp:'Laplace-Wahrscheinlichkeit berechnen',gen:()=>s5leicht(0)},
- {st:5,pts:2,komp:'Wahrscheinlichkeit des Gegenereignisses berechnen',gen:()=>s5standard(1)},
+ {st:5,pts:2,komp:'Wahrscheinlichkeit des Gegenereignisses berechnen',gen:()=>{const t=s5standard(1);return multi(t,t.question.replace(/ Berechne die Wahrscheinlichkeit, dass.*$/,''),[
+   {kind:'prob',q:`a) Berechne P(${t.farbe}).`,answer:t.k/t.N,ansText:probChain(t.k,t.N)},
+   {kind:'prob',q:`b) Berechne die Wahrscheinlichkeit, dass die Kugel nicht ${t.farbe} ist.`,answer:1-t.k/t.N,ansText:probChain(t.N-t.k,t.N),folge:a=>1-a}]);}},
  {st:5,pts:1,komp:'Chance und Wahrscheinlichkeit unterscheiden',gen:t5chance},
- {st:6,pts:2,komp:'Wahrscheinlichkeit am Glücksrad mit Mittelpunktswinkeln bestimmen',gen:()=>s6standard(0)}
+ {st:6,pts:2,komp:'Wahrscheinlichkeit am Glücksrad mit Mittelpunktswinkeln bestimmen',gen:()=>{const t=s6standard(0);return multi(t,'Am Glücksrad stehen die Mittelpunktswinkel der Felder.',[
+   {kind:'num',q:`a) Wie groß ist der Mittelpunktswinkel aller ${adj(t.farbe)}n Felder zusammen?`,answer:t.winkel,unit:'°'},
+   {kind:'prob',q:`b) Berechne P(${t.farbe}).`,answer:t.winkel/360,ansText:probChain(t.winkel,360),folge:a=>a/360}]);}}
 ];
+/* Punkte einer Abschlussaufgabe (nachvollziehbare Teilpunkte):
+   - zweiteilig: je Teil 1 Punkt; Teil b zählt auch, wenn er zum eigenen falschen Teil a passt (Folgefehler).
+   - Menge mit 2 Punkten: 1 Punkt, wenn genau ein Ergebnis fehlt oder zu viel ist (nicht beim vertauschten Gegenereignis). */
+function a7earned(t){
+  if(t.kind==='multi'){const pr=t.pr||[];let e=0;t.folge=false;
+    t.parts.forEach((p,i)=>{const r=pr[i];if(!r)return;if(r.ok){e+=p.pts;return;}
+      const prev=pr[i-1];if(p.folge&&prev&&prev.v!=null&&!prev.ok&&r.r){const soll=p.folge(prev.v);if(soll>=0&&soll<=1&&probOk(r.r,soll)){e+=p.pts;t.folge=true;}}});
+    return e;}
+  if(t.ok)return t.pts;
+  if(t.kind==='set'&&t.pts===2&&Array.isArray(t.sel)){
+    const diff=t.universe.filter(u=>t.answer.includes(u)!==t.sel.includes(u)).length;
+    const G=t.universe.filter(u=>!t.answer.includes(u)),vertauscht=G.length===t.sel.length&&G.every(x=>t.sel.includes(x));
+    if(diff===1&&!vertauscht)return 1;}
+  return 0;
+}
 // Abschluss-Check-Variante: gleiche Nummer = gleiche Aufgaben (für Lehrkräfte, gemeinsame Besprechung, Tests)
 const A7tasks=seed=>withSeed(seed,()=>A7.map((a,i)=>({...a.gen(),st:a.st,pts:a.pts,komp:a.komp,pos:i+1})));
 const newVariant=()=>10000+Math.floor(Math.random()*90000);
@@ -1387,6 +1416,7 @@ const A7MAX=A7.reduce((s,t)=>s+t.pts,0),A7PASS=Math.ceil(A7MAX/2);
 const ST_SHORT={1:'Häufigkeiten',2:'Gesetz der großen Zahlen',3:'Ergebnisraum',4:'Ereignis und Gegenereignis',5:'Laplace-Wahrscheinlichkeit',6:'Schätzen und vergleichen'};
 // Kurze Fehleranalyse für die Auswertung (typische Fehler)
 function errNote(t){
+  if(t.kind==='multi')return (t.pr||[]).map((r,i)=>r&&!r.ok?errNote({...t.parts[i],given:r.shown,ok:false,r:r.r}):'').filter(Boolean).map((x,i)=>x).join(' ');
   if(t.ok||t.given==null)return '';
   if(t.kind==='prob'&&t.r){
     if(Math.abs(t.answer-.5)>.02&&probOk(t.r,1-t.answer))return 'Du hast vermutlich die Wahrscheinlichkeit des Gegenereignisses berechnet.';
@@ -1405,10 +1435,10 @@ function errNote(t){
 function abschluss(body,done){
   const box=h('div');body.append(box);let tasks=[],idx=0,variant=0,first=true;
   const savedRun=()=>{const r=state.a7run;return r&&Number.isInteger(r.v)&&Array.isArray(r.a)&&r.a.length<=A7.length?r:null;};
-  const saveRun=n=>update(s=>{s.a7run={v:variant,a:tasks.slice(0,n).map(t=>({given:t.given,ok:!!t.ok,r:t.r||null,sel:t.sel||null}))};});
+  const saveRun=n=>update(s=>{s.a7run={v:variant,a:tasks.slice(0,n).map(t=>({given:t.given,ok:!!t.ok,r:t.r||null,sel:t.sel||null,pr:t.pr||null,earned:t.earned||0}))};});
   function begin(v,answers){
     variant=v;tasks=A7tasks(v);answers=answers||[];
-    answers.forEach((a,i)=>{const t=tasks[i];t.given=a.given;t.ok=a.ok;if(a.r)t.r=a.r;if(a.sel)t.sel=a.sel;});
+    answers.forEach((a,i)=>{const t=tasks[i];t.given=a.given;t.ok=a.ok;if(a.r)t.r=a.r;if(a.sel)t.sel=a.sel;if(a.pr)t.pr=a.pr;t.earned=a7earned(t);});
     idx=answers.length;saveRun(idx);show();
   }
   function intro(){
@@ -1421,6 +1451,7 @@ function abschluss(body,done){
       card.append(h('ul',{},
         h('li',{},`${A7.length} Aufgaben aus allen Stationen, zusammen ${A7MAX} Punkte. Bestanden hast du ab ${A7PASS} Punkten.`),
         h('li',{},'Pro Aufgabe hast du einen Versuch. Ob deine Antwort stimmt, siehst du erst in der Auswertung.'),
+        h('li',{},'Bei Aufgaben mit 2 Punkten gibt es Teilpunkte, z. B. für einen richtigen Zwischenschritt.'),
         h('li',{},'Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.'),
         h('li',{},'Jede Antwort wird gespeichert. Wirst du unterbrochen, machst du später an derselben Stelle weiter.')),
         h('button',{class:'btn',type:'button',onclick:()=>{const v=first&&URL_VAR?URL_VAR:newVariant();first=false;begin(v);}},'Abschluss-Check starten'));
@@ -1438,12 +1469,20 @@ function abschluss(body,done){
     if(t.kind==='mc'){
       const list=h('div',{class:'opts'});
       shuffle(t.options.map((_,i)=>i)).forEach(i=>{const b=h('button',{class:'opt',type:'button',html:t.options[i]});
-        b.addEventListener('click',()=>{if(b.disabled)return;[...list.children].forEach(x=>x.disabled=true);b.classList.add('sel');b.setAttribute('aria-pressed','true');t.given=t.options[i];t.ok=i===(t.correct||0);nxt();});list.append(b);});
+        b.addEventListener('click',()=>{if(b.disabled)return;[...list.children].forEach(x=>x.disabled=true);b.classList.add('sel');b.setAttribute('aria-pressed','true');t.given=t.options[i];t.ok=i===(t.correct||0);t.earned=a7earned(t);nxt();});list.append(b);});
       qb.append(list);setTimeout(()=>qp.focus({preventScroll:true}),50);
+    }else if(t.kind==='multi'){
+      const ws=t.parts.map(p=>ansWidget(p)),fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Antwort abgeben');let sent=false;
+      t.parts.forEach((p,i)=>{const lp=h('p',{class:'qt',html:p.q,id:uid('q')});if(ws[i].input){ws[i].input.setAttribute('aria-labelledby',lp.id);ws[i].input.addEventListener('keydown',e=>{if(e.key==='Enter')(i<ws.length-1&&ws[i+1].input?ws[i+1].focus():sub());});}qb.append(lp,h('div',{},ws[i].el));});
+      const sub=()=>{if(sent)return;const rs=ws.map(w=>w.read()),bad=rs.find(r=>r.status==='nan');if(bad){fb.className='fb bad';fb.textContent=(rs.length>1?`Teil ${'ab'[rs.indexOf(bad)]}): `:'')+bad.msg;return;}
+        sent=true;ws.forEach(w=>w.disable());btn.disabled=true;fb.className='fb';fb.textContent='Antwort gespeichert.';
+        t.pr=rs.map(r=>({ok:r.ok,v:r.v,r:r.r||null,shown:r.shown}));t.given=rs.map(r=>r.shown);t.earned=a7earned(t);t.ok=t.earned===t.pts;nxt();};
+      btn.addEventListener('click',sub);qb.append(h('div',{},btn),fb);
+      setTimeout(()=>idx>0?ws[0].focus():qp.focus({preventScroll:true}),50);
     }else{
       const w=ansWidget(t),fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Antwort abgeben');let sent=false;
       const sub=()=>{if(sent)return;const r=w.read();if(r.status==='nan'){fb.className='fb bad';fb.textContent=r.msg;return;}
-        sent=true;w.disable();btn.disabled=true;fb.className='fb';fb.textContent='Antwort gespeichert.';t.given=r.shown;t.ok=r.ok;t.r=r.r;t.sel=r.sel;nxt();};
+        sent=true;w.disable();btn.disabled=true;fb.className='fb';fb.textContent='Antwort gespeichert.';t.given=r.shown;t.ok=r.ok;t.r=r.r;t.sel=r.sel;t.earned=a7earned(t);nxt();};
       btn.addEventListener('click',sub);if(w.input)w.input.addEventListener('keydown',e=>{if(e.key==='Enter')sub();});
       if(w.input)w.input.setAttribute('aria-labelledby',qp.id);
       qb.append(h('div',{},w.el,' ',btn),fb);
@@ -1454,7 +1493,8 @@ function abschluss(body,done){
   }
   function finish(){
     update(s=>{delete s.a7run;});
-    const score=tasks.reduce((s,t)=>s+(t.ok?t.pts:0),0),pass=score>=A7PASS;
+    tasks.forEach(t=>{t.earned=a7earned(t);});
+    const score=tasks.reduce((s,t)=>s+t.earned,0),pass=score>=A7PASS;
     if(pass){
       const d=new Date(),code=codeFor(ABS,score,d);
       const res={score,date:d.toLocaleDateString('de-DE'),code,niv:'',variante:variant};update(s=>{s[ABS]=res;});
@@ -1463,18 +1503,21 @@ function abschluss(body,done){
       box.append(h('h3',{},`Ergebnis: ${score} von ${A7MAX} Punkten`),h('p',{class:'muted'},`Variante ${variant}`),
         h('p',{},`Du brauchst mindestens ${A7PASS} Punkte. Wiederhole die Stationen, bei denen „Noch üben“ steht, und starte den Abschluss-Check dann neu. Du bekommst neue Aufgaben.`));
     }
-    const per={};tasks.forEach(t=>{per[t.st]=per[t.st]||{p:0,m:0};per[t.st].m+=t.pts;if(t.ok)per[t.st].p+=t.pts;});
+    const per={};tasks.forEach(t=>{per[t.st]=per[t.st]||{p:0,m:0};per[t.st].m+=t.pts;per[t.st].p+=t.earned;});
     const tb=h('table',{class:'t'},h('tr',{},h('th',{},'Station'),h('th',{},'Punkte'),h('th',{},'Empfehlung')));
     const weak=[];Object.keys(per).forEach(k=>{const v=per[k],full=v.p===v.m;if(!full)weak.push(k);
       const miss=tasks.filter(t=>t.st===+k&&!t.ok).map(t=>t.komp);
       tb.append(h('tr',{},h('td',{style:'text-align:left'},`${k}: ${ST_SHORT[k]}`),h('td',{},`${v.p} / ${v.m}`),h('td',{class:full?'fb ok':'fb todo',style:'text-align:left'},full?'✓ sicher':`Noch üben (Station ${k}): ${miss.join('; ')}`)));});
     box.append(h('div',{class:'card',style:'margin:8px 0'},h('p',{class:'qt'},'Auswertung nach Stationen'),h('div',{class:'tw'},tb),
-      h('p',{class:'muted',style:'margin-bottom:0'},weak.length?`Tipp: Lies die Merkkästen der Stationen ${weak.join(', ')} im Merkheft nach und löse dort noch einmal Übungsaufgaben.`:'Hervorragend – alle Stationen sicher!')));
+      h('p',{class:'muted',style:weak.length?'':'margin-bottom:0'},weak.length?`Tipp: Lies die Merkkästen der Stationen ${weak.join(', ')} im Merkheft nach und löse dort noch einmal Übungsaufgaben.`:'Hervorragend – alle Stationen sicher!'),
+      weak.length?h('div',{class:'wdh'},...weak.map(k=>h('button',{class:'btn sec',type:'button',onclick:()=>goPractice(+k)},`▶ Station ${k} üben`))):null));
     const rev=h('div',{class:'card',style:'margin:8px 0'},h('p',{class:'qt'},'Alle Aufgaben mit Lösungsweg'));
     tasks.forEach((t,k)=>{const note=errNote(t);
-      const det=h('details',{},h('summary',{html:`<b>${k+1}.</b> ${t.ok?'✓':'✗'} Station ${t.st} · ${t.ok?t.pts:0} / ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · ${t.komp}`}),
+      const teil=!t.ok&&t.earned>0;
+      const deine=t.kind==='multi'?t.parts.map((p,i)=>`${p.q.split(')')[0]}) ${esc((t.given||[])[i]??'–')} ${(t.pr||[])[i]&&t.pr[i].ok?'✓':'✗'}`).join(' · '):t.kind==='prob'||t.kind==='num'?esc(t.given):t.given;
+      const det=h('details',{},h('summary',{html:`<b>${k+1}.</b> ${t.ok?'✓':teil?'◐':'✗'} Station ${t.st} · ${t.earned} / ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · ${t.komp}`}),
       t.prompt?h('div',{html:t.prompt}):null,h('div',{class:'qt',html:t.question}),
-      h('div',{class:t.ok?'fb ok':'fb bad',html:`Deine Antwort: ${t.kind==='prob'?esc(t.given):t.given}`+(t.ok?'':`<br>Richtig: ${ansText(t)}`)}),
+      h('div',{class:t.ok?'fb ok':'fb bad',html:`Deine Antwort: ${deine}`+(t.ok?'':`<br>Richtig: ${ansText(t)}`)+(teil?`<br>Teilpunkte: ${t.earned} von ${t.pts}${t.folge?' (Teil b passt zu deinem Teil a: Folgefehler, der Rechenweg stimmt)':t.kind==='set'?' (nur ein Ergebnis falsch)':''}`:'')}),
       note?h('div',{class:'hint'},'🔎 '+note):null,
       h('div',{class:'sol',html:t.solution}),
       t.ok?null:h('p',{class:'muted'},`Wiederholen: Station ${t.st} (${ST_SHORT[t.st]}) – Merkkasten lesen und auf dem Niveau „standard“ üben.`));
@@ -1487,6 +1530,8 @@ function abschluss(body,done){
   }
   intro();
 }
+// Direkt zum Üben einer Station (Wiederholungsempfehlung)
+function goPractice(n){const pi=STATIONS[n].steps.findIndex(x=>x.title==='Üben');station(n,pi>0?pi:undefined);}
 // Lehrkraft: eine Variante mit allen Lösungen ansehen
 function variantPreview(v){
   const box=h('div');
@@ -1848,7 +1893,7 @@ function printArea(html){
   document.body.classList.add('printing');const end=()=>document.body.classList.remove('printing');window.addEventListener('afterprint',end,{once:true});window.print();setTimeout(end,4000);
 }
 function extraPage(){
-  view='extra';app.innerHTML='';
+  view='extra';app.innerHTML='';const bb=backBtn();if(bb)app.append(bb);
   app.append(h('div',{class:'card'},h('h2',{},'🧩 Zusatzaufgaben'),h('p',{class:'muted'},'Freiwillige Aufgaben zum Weiterüben – zu jeder freigeschalteten Station. Rechne im Heft, öffne bei Bedarf den Tipp und vergleiche mit der Lösung.')));
   // Während eines angefangenen Abschluss-Checks bleiben dessen gemischte Aufgaben (mit Lösungen) verborgen
   const ks=Object.keys(EXTRA).filter(k=>unlocked(+k)&&!(+k===ABS&&state.a7run));
@@ -1875,6 +1920,7 @@ function chooseWpfg(){
   window.scrollTo(0,0);
 }
 function home(){
+  fromStation=null;
   if(!wpfg())return chooseWpfg();
   view='home';app.innerHTML='';
   const core=Object.keys(STATIONS).filter(k=>!STATIONS[k].zusatz),doneN=core.filter(k=>state[k]).length;
@@ -1918,7 +1964,7 @@ function stProgress(n){
   return {pct:Math.round(p/len*100),text:`▶ fortsetzen bei ${stepName(p)}`+(nv?` · geübt: ${nv}`:'')};
 }
 function teacherCard(){
-  const card=h('div',{class:'card teacher'},h('h3',{},'Lehrkraft-Ansicht'),h('p',{class:'muted'},'Alle Stationen sind freigeschaltet (Link mit ?lehrer=1). Die Kontrollcodes sind eine Plausibilitätsprüfung für die Check-in-Karten, kein Manipulationsschutz: Sie werden im Browser berechnet. Gültige Kontrollcodes für das gewählte Datum:'));
+  const card=h('div',{class:'card teacher'},h('h3',{},'Lehrkraft-Ansicht'),h('p',{class:'muted'},'Alle Stationen sind freigeschaltet (Link mit ?lehrer=1). Was du hier ausprobierst, wird getrennt vom Lernfortschritt der Schülerinnen und Schüler auf diesem Gerät gespeichert. Die Kontrollcodes sind eine Plausibilitätsprüfung für die Check-in-Karten, kein Manipulationsschutz: Sie werden im Browser berechnet. Gültige Kontrollcodes für das gewählte Datum:'));
   const inp=h('input',{type:'date',class:'num',style:'width:auto'}),out=h('div');
   const d0=new Date();inp.value=`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
   const drawT=()=>{const [y,m,d]=inp.value.split('-').map(Number);out.innerHTML='';if(!y)return;const dt=new Date(y,m-1,d);
@@ -1946,7 +1992,7 @@ function station(n,jump){
   app.append(h('div',{class:'card'},h('h2',{},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('p',{class:'muted',html:'<b>Ziel:</b> '+st.komp})));
   const list=h('div');app.append(list);
   if(EXTRA[n]&&+n!==ABS)app.append(extraBox(n)); // Abschluss-Check: Zusatzaufgaben erst nach der Auswertung
-  view='station';
+  view='station';fromStation=n;
   let i=Math.min((state.prog||{})[n]||0,st.steps.length-1);
   if(jump!=null)i=jump;
   if((i===0||jump!=null)&&state.niv&&state.niv[n])update(s=>{if(s.niv)delete s.niv[n];});
@@ -1969,8 +2015,12 @@ function station(n,jump){
   }
   const startAt=i;next();if(startAt===0)window.scrollTo(0,0);
 }
+// Rückweg zur zuletzt geöffneten Station (aus Merkheft und Zusatzaufgaben)
+let fromStation=null;
+function backBtn(){if(!fromStation||!STATIONS[fromStation])return null;const n=fromStation,st=STATIONS[n];
+  return h('p',{class:'back'},h('button',{class:'btn sec',type:'button',onclick:()=>station(n)},`← Zurück zu ${st.zusatz?'Zusatzstation':'Station '+n}: ${st.title}`));}
 function merkheft(){
-  view='merk';app.innerHTML='';
+  view='merk';app.innerHTML='';const bb=backBtn();if(bb)app.append(bb);
   app.append(h('div',{class:'card'},h('h2',{},'📒 Merkheft-Einträge'),h('p',{class:'muted'},'Hier findest du alle Merkkästen der geschafften Stationen zum Nachlesen oder Ausdrucken.')));
   const ns=Object.keys(MERK).filter(k=>state[k]||TEACHER);
   if(!ns.length)app.append(h('div',{class:'card'},'Noch keine Einträge – schließe zuerst eine Station ab.'));
