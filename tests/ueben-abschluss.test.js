@@ -153,3 +153,20 @@ test('Fall 10: Druck mit und ohne Lösungen',async()=>{
   html=await page.evaluate(()=>window.__druck);assert.match(html,/Merkheft-Einträge/);
   await ctx.close();
 });
+
+test('Fall 10: verzögerter Fokus zieht keine laufende Eingabe aus Teil b) zurück nach Teil a)',async()=>{
+  const {ctx,page}=await open(browser,{query:'?wpfg=23&lehrer=1&variante=45678'});
+  await page.evaluate(()=>station(7));
+  await page.click('text=Abschluss-Check starten');
+  const r=await page.evaluate(async()=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    const t=A7tasks(45678)[0];
+    if(t.kind==='mc')document.querySelector('#app .opts button.opt').click();
+    else{if(t.kind==='set')document.querySelector('#app button.chip').click();else document.querySelector('#app input.num').value='1';
+      [...document.querySelectorAll('#app button.btn')].find(b=>b.textContent==='Antwort abgeben').click();}
+    [...document.querySelectorAll('#app button.btn')].find(b=>b.textContent.startsWith('Weiter')).click();
+    const ins=[...document.querySelectorAll('#app input.num')];
+    ins[1].focus();await wait(150);
+    return {teile:ins.length,fokusB:document.activeElement===ins[1],kind:A7tasks(45678)[1].kind};});
+  assert.deepEqual(r,{teile:2,fokusB:true,kind:'multi'});
+  await ctx.close();
+});

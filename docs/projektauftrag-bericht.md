@@ -4,7 +4,7 @@ Stand: 17.12.2026 · Lernpfad „Daten und Zufall“, Mathematik 9 (WPFG I und I
 
 ## Kurzfassung
 
-Die sechs Zuständigkeiten des Auftrags sind in fünf Pull Requests umgesetzt (gemeinsame Bausteine, Stationen 1–2, Stationen 3–5, Station 6 und Zusatzstation, Üben/Abschluss/Navigation). Alle zehn Testfälle des Auftrags sind als automatische Tests abgedeckt. Die Suite hat 78 Tests, alle grün. Nicht möglich waren der Abgleich mit LehrplanPLUS (aus der Cloud gesperrt) und Tests auf echten iPads.
+Die sechs Zuständigkeiten des Auftrags sind in fünf Pull Requests umgesetzt (gemeinsame Bausteine, Stationen 1–2, Stationen 3–5, Station 6 und Zusatzstation, Üben/Abschluss/Navigation). Alle zehn Testfälle des Auftrags sind als automatische Tests abgedeckt. Die Suite hat 79 Tests, alle grün. Nicht möglich waren der Abgleich mit LehrplanPLUS (aus der Cloud gesperrt) und Tests auf echten iPads.
 
 ## Änderungen nach Stationen
 
@@ -75,7 +75,7 @@ Hinweis: Beim Üben bleibt die Niveauwahl frei. Jede Kernkompetenz ist über Ein
 
 ## Testprotokoll (17.12.2026)
 
-Ausgeführt: `npm test` (node:test + Playwright 1.63.0, Chromium headless). Ergebnis: **78 von 78 Tests bestanden.**
+Ausgeführt: `npm test` (node:test + Playwright 1.63.0, Chromium headless). Ergebnis: **79 von 79 Tests bestanden.**
 
 | Testfall des Auftrags | Testdatei | Ergebnis |
 |---|---|---|
@@ -96,6 +96,7 @@ Ausgeführt: `npm test` (node:test + Playwright 1.63.0, Chromium headless). Erge
 - **Druck:** geprüft wird der Inhalt des Druckbereichs, nicht die gedruckte Seite.
 - **Vorlesbarkeit:** geprüft werden Beschriftungen und Textbeschreibungen, nicht ein echter Screenreader.
 - Ein bestehender Synchronisationstest zwischen zwei Tabs schlug zweimal unter Last fehl. Ursache: Er las den Speicher in dem Tab, der gerade neu lädt. Der Test liest jetzt über den zweiten Tab (gleicher Speicher); die App war nicht betroffen.
+- Nach dem Merge von PR 15 schlug der Abschluss-Durchlauf auf main einmal fehl. Ursache: Der verzögerte Autofokus (50 ms) setzte den Cursor zurück in Teil a), während schon in Teil b) getippt wurde. Die Eingabe landete im falschen Feld. Behoben: Der Fokus wird nicht mehr versetzt, wenn schon ein Feld oder Knopf der Aufgabe aktiv ist. Regressionstest in `ueben-abschluss`.
 
 ## Offene Entscheidungen für die Lehrkraft
 
