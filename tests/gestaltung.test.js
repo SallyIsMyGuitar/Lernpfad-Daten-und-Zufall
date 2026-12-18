@@ -31,3 +31,19 @@ test('Header markiert die aktive Ansicht',async()=>{
   assert.deepEqual(await aktiv(),[]);
   await ctx.close();
 });
+
+test('Bewegung: falsche Wahl wackelt nur ohne „Bewegung reduzieren“',async()=>{
+  for(const rm of ['no-preference','reduce']){
+    const ctx=await browser.newContext({reducedMotion:rm});
+    const {page}=await open(browser,{query:'?wpfg=23',seed:7,context:ctx});
+    await page.evaluate(()=>station(1));
+    const b=page.locator('.step:last-of-type button.opt',{hasText:/^Nein$/}).first();
+    await b.click();
+    const anim=await b.evaluate(e=>e.getAnimations().map(a=>a.effect.getKeyframes().some(k=>k.transform&&k.transform!=='none')).filter(Boolean));
+    if(rm==='reduce')assert.deepEqual(anim,[],'keine Verschiebung bei reduzierter Bewegung');
+    else assert.deepEqual(anim,[true],'Wackeln bei normaler Bewegung');
+    assert.ok(await page.locator('.fb.bad').first().isVisible(),'Rückmeldung bleibt sichtbar');
+    assert.deepEqual(page.errors,[]);
+    await ctx.close();
+  }
+});

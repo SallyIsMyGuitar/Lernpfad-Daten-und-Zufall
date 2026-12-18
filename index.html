@@ -155,7 +155,25 @@ svg.fig{max-width:100%;height:auto;display:block;margin:10px auto;background:#ff
 code{font-size:14px;overflow-wrap:anywhere}
 .qt:focus{outline:none}
 :focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+/* ====== Bewegung: nur Rückmeldung und Zustandswechsel ======
+   Keine Schleifen, keine Lade-Choreografie. Bewegt werden transform, opacity und Farben.
+   Gezielte Abläufe (Feedback, neue Schritte, Würfel) laufen über fx() im Skript. */
+:root{--ease:cubic-bezier(.16,1,.3,1);--t-fast:140ms}
+.btn,button.opt,.tab,button.chip,.stn,header.top button,input.num,select.gap,select.sel{transition:background-color var(--t-fast) ease-out,border-color var(--t-fast) ease-out,color var(--t-fast) ease-out}
+.pb i{transition:width .6s var(--ease)}
+/* Erledigter Schritt: der grüne Haken springt ein */
+.step.jetzt>h3::after{animation:hakIn .32s var(--ease) both}
+@keyframes hakIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+/* Besonderer Moment: Ein Textmarker zieht über den Kontrollcode einer neu geschafften Station */
+.code.mark{background-image:linear-gradient(var(--marker),var(--marker));background-repeat:no-repeat;background-position:0 62%;background-size:100% 70%;padding:0 4px;border-radius:2px;animation:markerZug .6s cubic-bezier(.45,.05,.25,1) .45s both}
+@keyframes markerZug{from{background-size:0% 70%}to{background-size:100% 70%}}
+@media (prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .step.jetzt>h3::after{animation:hakBlende .2s ease-out both}
+ @keyframes hakBlende{from{opacity:0}}
+ .code.mark{animation:none}
+ .pb i{transition-duration:.25s}
+}
 .die{font-size:54px;line-height:1}
 /* Notation nach Zeichenkatalog (ISB, LehrplanPLUS RS M 5–10) */
 .ov{text-decoration:overline;text-decoration-thickness:1px}
@@ -552,8 +570,8 @@ function mc(body,o,onOk,onBad){
     const b=h('button',{class:'opt',type:'button',html:o.options[i]});
     b.addEventListener('click',()=>{
       if(b.disabled)return;
-      if(i===(o.correct||0)){b.classList.add('ok');[...list.children].forEach(x=>x.disabled=true);fb.className='fb ok';fb.innerHTML='✓ Richtig. '+(o.explain||'');onOk&&onOk();}
-      else{b.classList.add('bad');b.disabled=true;fb.className='fb bad';fb.innerHTML='Noch nicht. '+((o.why&&o.why[i])||o.hint||'Überlege noch einmal.');onBad&&onBad();}
+      if(i===(o.correct||0)){b.classList.add('ok');[...list.children].forEach(x=>x.disabled=true);fb.className='fb ok';fb.innerHTML='✓ Richtig. '+(o.explain||'');fx(fb,'in');onOk&&onOk();}
+      else{b.classList.add('bad');b.disabled=true;fb.className='fb bad';fb.innerHTML='Noch nicht. '+((o.why&&o.why[i])||o.hint||'Überlege noch einmal.');fx(b,'shake');fx(fb,'in');onBad&&onBad();}
     });
     list.append(b);
   });
@@ -607,12 +625,12 @@ function inQ(body,o,onOk,onBad){
   let fin=false;
   const check=()=>{
     if(fin)return;const r=w.read();
-    if(r.status==='nan'){fb.className='fb bad';fb.textContent=r.msg;return;}
-    if(r.ok){fin=true;w.disable();btn.disabled=true;fb.className='fb ok';fb.innerHTML='✓ Richtig. '+(o.explain||'');onOk&&onOk();}
+    if(r.status==='nan'){fb.className='fb bad';fb.textContent=r.msg;fx(fb,'in');return;}
+    if(r.ok){fin=true;w.disable();btn.disabled=true;fb.className='fb ok';fb.innerHTML='✓ Richtig. '+(o.explain||'');fx(fb,'in');onOk&&onOk();}
     else{fb.className='fb bad';let m=o.hint||'Noch nicht. Rechne noch einmal nach.';
       if(o.kind==='prob'){const near=probNear(r.r,o.answer);if(near)m=near;}
       if(o.kind==='set')m=o.hint||'Noch nicht. Prüfe jedes Ergebnis einzeln: Tritt das Ereignis dabei ein?';
-      fb.innerHTML=m;onBad&&onBad();}
+      fb.innerHTML=m;fx(w.input||w.el,'shake');fx(fb,'in');onBad&&onBad();}
   };
   btn.addEventListener('click',check);
   if(w.input)w.input.addEventListener('keydown',e=>{if(e.key==='Enter')check();});
@@ -622,6 +640,32 @@ function inQ(body,o,onOk,onBad){
 }
 let uidN=0;const uid=p=>`${p}${++uidN}`;
 const SMOOTH=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+/* Bewegung: kurze, unterbrechbare Abläufe (Web Animations API). Bei reduzierter Bewegung nur Einblenden, kein Verschieben.
+   in: Rückmeldung erscheint · shake: falsche Wahl · step: neuer Schritt · view: Ansichtswechsel · roll: Würfelwurf · pop: Zustand wechselt */
+const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+const EASE='cubic-bezier(.16,1,.3,1)',VIEW_MS=180; // Veränderungen in der Übersicht erst nach dem Einblenden der Ansicht
+function fx(el,kind){
+  if(!el||!el.animate)return;const r=RM.matches;
+  const F={
+    in:r?[[{opacity:0},{opacity:1}],160]:[[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],240],
+    shake:r?null:[[{transform:'none'},{transform:'translateX(-5px)'},{transform:'translateX(4px)'},{transform:'translateX(-3px)'},{transform:'translateX(2px)'},{transform:'none'}],300,'ease-out'],
+    step:r?[[{opacity:0},{opacity:1}],200]:[[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],360],
+    view:[[{opacity:0},{opacity:1}],r?120:180,'ease-out'],
+    roll:r?[[{opacity:.3},{opacity:1}],160]:[[{transform:'rotate(-30deg) scale(.8)',opacity:.5},{transform:'none',opacity:1}],300],
+    pop:r?[[{opacity:.4},{opacity:1}],200]:[[{transform:'scale(.6)',easing:'cubic-bezier(.2,.7,.3,1)'},{transform:'scale(1.12)',offset:.55,easing:'ease-in-out'},{transform:'none'}],480,'linear']
+  }[kind];
+  if(!F)return;
+  el.getAnimations&&el.getAnimations().forEach(a=>a.cancel());
+  el.animate(F[0],{duration:F[1],easing:F[2]||EASE});
+}
+// Fortschrittsbalken wächst vom zuletzt gesehenen Stand auf den neuen (erstes Anzeigen ohne Bewegung)
+function growBar(bar,from,to,delay){
+  const i=bar.firstChild;if(!i)return bar;
+  if(from==null||from===to){i.style.width=to+'%';return bar;}
+  i.style.transition='none';i.style.width=from+'%';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{i.style.transition='';i.style.transitionDelay=(delay||0)+'ms';i.style.width=to+'%';}));
+  return bar;
+}
 function nextBtn(body,label,fn){const b=h('button',{class:'btn',type:'button'},label);b.addEventListener('click',()=>{b.disabled=true;fn();});body.append(b);return b;}
 function videoBlock(body,key,text){
   const v=VIDEOS[key];
@@ -659,8 +703,8 @@ function gapText(body,parts,done,intro){
   const fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Prüfen');
   btn.addEventListener('click',()=>{
     let wrong=0;sels.forEach(s=>{const ok=s.value===String(s._ok);s.style.borderColor=s.value===''?'':ok?'var(--green)':'var(--red)';if(!ok)wrong++;});
-    if(!wrong){btn.disabled=true;sels.forEach(s=>s.disabled=true);fb.className='fb ok';fb.textContent='✓ Alles richtig!';done();}
-    else{fb.className='fb bad';fb.textContent=`Noch ${wrong} ${wrong===1?'Lücke':'Lücken'} nicht richtig (rot markiert oder leer).`;}
+    if(!wrong){btn.disabled=true;sels.forEach(s=>s.disabled=true);fb.className='fb ok';fb.textContent='✓ Alles richtig!';fx(fb,'in');done();}
+    else{fb.className='fb bad';fb.textContent=`Noch ${wrong} ${wrong===1?'Lücke':'Lücken'} nicht richtig (rot markiert oder leer).`;fx(fb,'in');sels.forEach(s=>{if(s.value!==String(s._ok))fx(s,'shake');});}
   });
   body.append(p,btn,fb);
 }
@@ -687,8 +731,8 @@ function practice(body,n,gens,need,done){
     const solveBtn=h('button',{class:'btn sec',type:'button',style:'display:none'},'Lösungsweg anzeigen');
     const hintBtn=h('button',{class:'btn sec',type:'button'},'💡 Tipp');
     const nxt=h('button',{class:'btn',type:'button',style:'display:none'},'Nächste Aufgabe →');
-    const showSol=()=>{sol.innerHTML='';sol.append(h('div',{class:'sol',html:t.solution}));};
-    hintBtn.addEventListener('click',()=>{if(hintN<t.hints.length){hints.append(h('div',{class:'hint',html:'💡 '+t.hints[hintN++]}));}if(hintN>=t.hints.length)hintBtn.disabled=true;});
+    const showSol=()=>{sol.innerHTML='';const d=h('div',{class:'sol',html:t.solution});sol.append(d);fx(d,'in');};
+    hintBtn.addEventListener('click',()=>{if(hintN<t.hints.length){const d=h('div',{class:'hint',html:'💡 '+t.hints[hintN++]});hints.append(d);fx(d,'in');}if(hintN>=t.hints.length)hintBtn.disabled=true;});
     solveBtn.addEventListener('click',()=>{solShown=true;showSol();nxt.style.display='';solveBtn.disabled=true;hintBtn.disabled=true;q.querySelectorAll('input,button').forEach(x=>x.disabled=true);});
     nxt.addEventListener('click',()=>newTask(true));
     const onOk=()=>{if(ok||solShown)return;ok=true;
@@ -721,12 +765,14 @@ function codeFor(n,score,d){
 // Check-in-Karte für die Lehrkraft; neu=true ergänzt den Hinweis, wo die Karte später zu finden ist
 function checkinCard(n,res,neu){
   const abs=+n===ABS,st=STATIONS[n];
-  return h('div',{class:'checkin'},
+  const card=h('div',{class:'checkin'},
     h('div',{html:abs?'<b>Abschluss-Check geschafft!</b> – Daten und Zufall':`<b>${st.zusatz?'Zusatzstation':'Station '+n} geschafft!</b> – ${st.title}`}),
     h('div',{},abs?`Ergebnis: ${res.score} von ${A7MAX} Punkten · Datum: ${res.date}`:`Exit-Ticket: ${res.score} von ${res.max||3} · Datum: ${res.date}`),
     h('div',{},`Lehrplan: ${lpTag()}`),res.niv?h('div',{},`Geübt: ${res.niv}`):null,
-    h('div',{html:`Kontrollcode: <span class="code">${res.code}</span>`}),
+    h('div',{html:`Kontrollcode: <span class="code${neu?' mark':''}">${res.code}</span>`}),
     h('div',{class:'muted'},'Zeige diese Karte deiner Lehrkraft (oder mache einen Screenshot).'+(neu?' Du findest sie auch später in der Übersicht unter „Deine Check-in-Karten“.':'')));
+  if(neu)queueMicrotask(()=>fx(card,'step'));
+  return card;
 }
 // pools: pro Frage ein Array von Varianten; richtig ist immer options[0] (Anzeige wird gemischt)
 function exitTicket(body,n,pools,done){
@@ -750,7 +796,7 @@ function exitTicket(body,n,pools,done){
       b.addEventListener('click',()=>{
         if(b.disabled)return;[...list.children].forEach(x=>x.disabled=true);
         const ok=i===0;if(ok)score++;log.push({q,chosen:i,ok});
-        b.classList.add(ok?'ok':'bad');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'✓ Richtig.':'✗ Leider falsch. Die Lösung siehst du in der Auswertung.';
+        b.classList.add(ok?'ok':'bad');fb.className='fb '+(ok?'ok':'bad');fb.textContent=ok?'✓ Richtig.':'✗ Leider falsch. Die Lösung siehst du in der Auswertung.';if(!ok)fx(b,'shake');fx(fb,'in');
         nextBtn(box,idx<qs.length-1?'Weiter →':'Auswerten',()=>{idx++;show();});
       });
       list.append(b);
@@ -918,7 +964,7 @@ function wuerfelExp(body,done){
   const cnt=[0,0,0,0,0,0];let n=0;
   const face=h('div',{class:'die','aria-live':'polite'},'🎲'),tbl=h('div'),fb=h('div',{class:'fb'}),qa=h('div');
   const b1=h('button',{class:'btn',type:'button'},'1-mal würfeln'),b15=h('button',{class:'btn',type:'button'},'15-mal würfeln (eine Person)');
-  const roll=k=>{let last=0;for(let i=0;i<k&&n<WGRUPPE;i++){last=rint(0,5);cnt[last]++;n++;}face.textContent=FACES[last];table();
+  const roll=k=>{let last=0;for(let i=0;i<k&&n<WGRUPPE;i++){last=rint(0,5);cnt[last]++;n++;}face.textContent=FACES[last];fx(face,'roll');table();
     if(n>=WGRUPPE){b1.disabled=true;b15.disabled=true;if(!go.parentNode)fb.append(go);}};
   const table=()=>{tbl.innerHTML='';const t=h('table',{class:'t'},h('tr',{},h('th',{},'Augenzahl'),...range(1,6).map(x=>h('th',{},String(x))),h('th',{},'gesamt')),
       h('tr',{},h('td',{},'Strichliste'),...cnt.map(c=>h('td',{style:'font-family:monospace;font-size:13px;text-align:left'},'𝍸 '.repeat(Math.floor(c/5))+'|'.repeat(c%5))),h('td',{},'')),
@@ -1624,7 +1670,7 @@ function abschluss(body,done){
   function show(){
     box.innerHTML='';if(idx>=tasks.length)return finish();
     const t=tasks[idx];
-    box.append(h('div',{class:'pb'},h('i',{style:`width:${idx/tasks.length*100}%`})),
+    box.append(growBar(h('div',{class:'pb'},h('i')),idx>0?(idx-1)/tasks.length*100:null,idx/tasks.length*100),
       h('p',{class:'muted'},`Variante ${variant} · Aufgabe ${idx+1} von ${tasks.length} · ${t.pts} ${t.pts===1?'Punkt':'Punkte'} · ein Versuch`));
     if(t.prompt)box.append(h('div',{html:t.prompt}));
     const qp=h('p',{class:'qt',html:t.question,id:uid('q'),tabindex:'-1'}),qb=h('div',{class:'q'},qp);box.append(qb);
@@ -2105,6 +2151,7 @@ function extraPage(){
     const ws=cb.checked;
     printArea(`<h2>Zusatzaufgaben · Daten und Zufall · ${lpTag()}</h2>`+ks.map(k=>`<h3>${extraTitle(k)}</h3>`+EXTRA[k].map((a,i)=>`<div class="xa"><p><b>Aufgabe ${i+1}</b> (${a.n})</p><div>${a.q}</div>${ws?`<div class="hint">Tipp: ${a.tip}</div><div class="sol">${a.sol}</div>`:''}</div>`).join('')).join(''));
   }},'🖨 Drucken / Als PDF sichern')));
+  fx(app,'view');
   window.scrollTo(0,0);
 }
 
@@ -2118,8 +2165,11 @@ function chooseWpfg(){
     h('div',{class:'wchoice'},
       h('button',{class:'btn',type:'button',onclick:()=>pick('1')},'Wahlpflichtfächergruppe I'),
       h('button',{class:'btn',type:'button',onclick:()=>pick('23')},'Wahlpflichtfächergruppe II/III'))));
+  fx(app,'view');
   window.scrollTo(0,0);
 }
+// Zuletzt in der Übersicht gesehener Stand (nur diese Sitzung): Änderungen werden beim Zurückkehren sichtbar gemacht
+let seen=null;
 function home(){
   fromStation=null;
   if(!wpfg())return chooseWpfg();
@@ -2129,16 +2179,19 @@ function home(){
     h('p',{html:'Du erarbeitest dieses Kapitel selbstständig. Du führst Zufallsexperimente durch, entdeckst Regeln, schreibst Merkkästen (<span class="mtag">✏️ Merkheft</span>) in dein Merkheft ab, übst auf deinem Niveau und schließt jede Station mit einem Exit-Ticket ab.'}),
     h('p',{class:'muted'},'Du brauchst: Merkheft, Stift, Taschenrechner.'),
     h('p',{class:'muted'},`Lehrplan: ${WPFG[wpfg()].lang} · Mathematik 9 · ${WPFG[wpfg()].lb} „Daten und Zufall“ `,URL_WPFG?null:h('button',{class:'btn sec',type:'button',style:'padding:2px 10px;font-size:14px',onclick:()=>{update(s=>{delete s.wpfg;});applyWpfg();chooseWpfg();}},'ändern')),
-    h('div',{class:'pb'},h('i',{style:`width:${doneN/core.length*100}%`})),h('p',{class:'muted'},`${doneN} von ${core.length} Stationen geschafft`)));
+    growBar(h('div',{class:'pb'},h('i')),seen&&seen.all,doneN/core.length*100,VIEW_MS),h('p',{class:'muted'},`${doneN} von ${core.length} Stationen geschafft`)));
+  const was=seen;seen={all:doneN/core.length*100,st:{},ok:{}};
   const hasData=Object.keys(state).some(k=>k!=='wpfg'&&k!=='v');
   const list=h('div',{class:'stations'});
   Object.keys(STATIONS).forEach(k=>{const n=+k,st=STATIONS[n];if(st.zusatz)list.append(h('p',{class:'muted',style:'margin:14px 0 4px'},'Zusatz (freiwillig, Ausblick auf Klasse 10, ab Station 5 freigeschaltet, zählt nicht für den Abschluss-Check):'));
     const pr=stProgress(n);
     const b=h('button',{class:'stn'+(state[n]?' ok':''),type:'button'},h('div',{class:'nr','aria-hidden':'true'},state[n]?'✓':(st.zusatz?'Z':String(n))),
       h('div',{class:'stw'},h('div',{class:'t'},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('div',{class:'s'},st.ziel),
-        pr.pct===0?null:h('div',{class:'stp'},h('div',{class:'pb',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(pr.pct),'aria-label':`Fortschritt Station ${n}`},h('i',{style:`width:${pr.pct}%`})),h('span',{class:'pct'},`${pr.pct} %`)),
+        pr.pct===0?null:h('div',{class:'stp'},growBar(h('div',{class:'pb',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(pr.pct),'aria-label':`Fortschritt Station ${n}`},h('i')),was?(was.st[n]||0):null,pr.pct,VIEW_MS),h('span',{class:'pct'},`${pr.pct} %`)),
         h('div',{class:'sst'},pr.text)));
-    if(!unlocked(n))b.disabled=true;b.addEventListener('click',()=>station(n));list.append(b);});
+    if(!unlocked(n))b.disabled=true;b.addEventListener('click',()=>station(n));list.append(b);
+    seen.st[n]=pr.pct;seen.ok[n]=!!state[n];
+    if(was&&state[n]&&!was.ok[n])setTimeout(()=>fx(b.querySelector('.nr'),'pop'),VIEW_MS);});
   // Weiter, wo du aufgehört hast
   const last=state.last&&STATIONS[state.last]&&unlocked(state.last)&&(state.prog||{})[state.last]?state.last:null;
   if(last){const pr=stProgress(last);app.append(h('div',{class:'card resume'},h('p',{style:'margin:0 0 6px'},h('b',{},'Weitermachen: '),`${STATIONS[last].zusatz?'Zusatzstation':'Station '+last}: ${STATIONS[last].title} – ${pr.text}`),
@@ -2151,6 +2204,7 @@ function home(){
   if(TEACHER)app.append(teacherCard());
   if(hasData)app.append(h('div',{class:'card'},h('p',{class:'muted',style:'margin-top:0'},'Arbeitest du an einem geteilten iPad? Dann setze am Ende deinen Fortschritt zurück, damit die nächste Person von vorne beginnt.'),
     h('button',{class:'btn sec',type:'button',onclick:()=>{if(confirm('Wirklich den gesamten Fortschritt auf diesem Gerät löschen? Check-in-Karten und Merkheft-Freischaltungen gehen verloren.')){resetAll();applyWpfg();home();}}},'🗑 Fortschritt zurücksetzen')));
+  fx(app,'view');
   window.scrollTo(0,0);
 }
 // Fortschritt einer Station für die Übersicht
@@ -2207,14 +2261,14 @@ function station(n,jump){
     show.addEventListener('click',()=>{show.remove();step.render(body,()=>{});});
     list.append(h('section',{class:'step done'},h('h3',{},`${k+1}. ${step.title}`),h('p',{class:'muted',style:'margin:0'},'Bereits erledigt.'),show,body));}
   const setProg=v=>update(s=>{s.prog=s.prog||{};if(v>=st.steps.length)delete s.prog[n];else s.prog[n]=Math.max(s.prog[n]||0,v);});
-  function next(){
-    if(i>=st.steps.length){setProg(i);list.append(h('div',{class:'card'},h('button',{class:'btn',type:'button',onclick:home},'Zur Übersicht')));return;}
+  function next(neu){
+    if(i>=st.steps.length){setProg(i);const c=h('div',{class:'card'},h('button',{class:'btn',type:'button',onclick:home},'Zur Übersicht'));list.append(c);if(neu)fx(c,'step');return;}
     const step=st.steps[i++];const body=h('div');const card=h('section',{class:'step'},h('h3',{},`${i}. ${step.title}`),body);list.append(card);
-    const fin=once(()=>{card.classList.add('done');setProg(i);setTimeout(next,200);});
-    step.render(body,fin);
+    const fin=once(()=>{card.classList.add('done','jetzt');setProg(i);setTimeout(()=>next(true),200);});
+    step.render(body,fin);if(neu)fx(card,'step');
     if(i>1)card.scrollIntoView({behavior:SMOOTH,block:'start'});
   }
-  const startAt=i;next();if(startAt===0)window.scrollTo(0,0);
+  const startAt=i;next(false);fx(app,'view');if(startAt===0)window.scrollTo(0,0);
 }
 // Rückweg zur zuletzt geöffneten Station (aus Merkheft und Zusatzaufgaben)
 let fromStation=null;
@@ -2227,6 +2281,7 @@ function merkheft(){
   if(!ns.length)app.append(h('div',{class:'card'},'Noch keine Einträge – schließe zuerst eine Station ab.'));
   ns.forEach(k=>app.append(h('div',{class:'merk'},h('span',{class:'tag'},STATIONS[k].zusatz?'Zusatz':`Station ${k}`),h('div',{html:MERK[k].html}))));
   if(ns.length)app.append(h('button',{class:'btn',type:'button',onclick:()=>printArea(`<h2>Merkheft-Einträge · Daten und Zufall · ${lpTag()}</h2>`+ns.map(k=>`<div class="merk"><div class="tag">${STATIONS[k].zusatz?'Zusatz':'Station '+k}: ${MERK[k].title}</div>${MERK[k].html}</div>`).join(''))},'🖨 Drucken / Als PDF sichern'));
+  fx(app,'view');
   window.scrollTo(0,0);
 }
 // Headerhöhe für scroll-padding-top messen (Header bricht je nach Breite um)
