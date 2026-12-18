@@ -26,6 +26,8 @@ test('Fall 4: Schnurreihe 99 zu 101, Gleichstand und typischer Verlauf; Modellwe
     const tb=body.querySelector('table.t').textContent,info=body.querySelector('.info:last-of-type')?.textContent||'';
     const q=()=>[...body.querySelectorAll('.q')].pop();
     const klick=t=>{[...q().querySelectorAll('button.opt')].find(b=>b.textContent===t).click();};
+    const zahl=v=>{q().querySelector('input.num').value=v;[...q().querySelectorAll('button')].find(b=>b.textContent==='Prüfen').click();};
+    zahl('12');await wait(300);zahl('8');await wait(300);
     klick('1');await wait(300);klick('zwei kleine Kreise');await wait(300);q().querySelector('input.num').value='2/3';[...q().querySelectorAll('button')].find(b=>b.textContent==='Prüfen').click();await wait(300);
     sim.click();return {tb,txt:body.textContent};});
   assert.match(r.txt,/In deinen 250 Versuchen/,'Rückmeldung folgt weiteren Versuchen');
@@ -35,7 +37,7 @@ test('Fall 4: Schnurreihe 99 zu 101, Gleichstand und typischer Verlauf; Modellwe
 test('Fall 5: Schwein 319/117/45/9/10 – empirisch Schnauze, im Modell Backe; Gleichstand; Fortsetzung',async()=>{
   const r=await page.evaluate(()=>{const a=schweinFrage([319,117,45,9,10],'selten'),b=schweinFrage([320,117,45,9,9],'selten'),c=schweinFrage([419,140,57,14,13],'selten'),d=schweinFrage([320,320,45,9,9],'haeufig');
     return [a.options[0],b.options[0],c.options[0],d.options[0],new Set(b.options).size===b.options.length,b.why[b.options.indexOf('Schnauze')]];});
-  assert.equal(r[0],'Schnauze');assert.equal(r[1],'Schnauze und Backe (gleich oft)');assert.equal(r[2],'Backe');assert.equal(r[3],'Seite und Rücken (gleich oft)');
+  assert.equal(r[0],'Schnauze');assert.equal(r[1],'Schnauze und Backe (gleich oft)');assert.equal(r[2],'Backe');assert.equal(r[3],'Sau und Suhle (gleich oft)');
   assert.ok(r[4]);assert.match(r[5],/Gleichstand/);
   const model=await page.evaluate(()=>SCHWEIN.pos[SCHWEIN.p.indexOf(Math.min(...SCHWEIN.p))]);assert.equal(model,'Backe');
 });
@@ -88,9 +90,20 @@ test('Zusatzstation: dieselbe Urne mit und ohne Zurücklegen',async()=>{
   const r=await page.evaluate(async()=>{app.innerHTML='';const body=h('div');app.append(body);let fertig=false;
     STATIONS[8].steps.find(s=>s.title==='Mit oder ohne Zurücklegen?').render(body,()=>{fertig=true;});const wait=ms=>new Promise(r=>setTimeout(r,ms));
     const q=()=>[...body.querySelectorAll('.q')].pop();
+    const zahl=async v=>{q().querySelector('input.num').value=v;[...q().querySelectorAll('button')].find(b=>b.textContent==='Prüfen').click();await wait(300);};
+    await zahl('12');await zahl('16');[...q().querySelectorAll('button.opt')].find(b=>b.textContent.startsWith('Das Paar (G|G)')).click();await wait(300);await zahl('1/4');
     [...q().querySelectorAll('button.opt')].find(b=>b.textContent.startsWith('Die Wahrscheinlichkeiten der 2. Stufe')).click();await wait(300);
     for(const v of ['4/9','0','1/9']){q().querySelector('input.num').value=v;[...q().querySelectorAll('button')].find(b=>b.textContent==='Prüfen').click();await wait(300);}
     return {fertig,svgs:body.querySelectorAll('svg.fig').length,unm:/unmöglich/.test(body.innerHTML)};});
-  assert.ok(r.fertig);assert.equal(r.svgs,2);assert.ok(r.unm,'Nullpfad im Baum ohne Zurücklegen markiert');
+  assert.ok(r.fertig);assert.equal(r.svgs,3,'Säckchen und zwei Baumdiagramme');assert.ok(r.unm,'Nullpfad im Baum ohne Zurücklegen markiert');
   const ex=await page.evaluate(()=>EXTRA[8].every(a=>/<svg/.test(a.sol)));assert.ok(ex,'Musterzeichnungen in allen Zusatzaufgaben der Zusatzstation');
+});
+
+test('Zusatzstation: Zählprinzip wie im Unterricht (9, 4, 1000, 10 000, 720, 24)',async()=>{
+  const r=await page.evaluate(async()=>{app.innerHTML='';const body=h('div');app.append(body);let fertig=false;
+    STATIONS[8].steps[0].render(body,()=>{fertig=true;});const wait=ms=>new Promise(r=>setTimeout(r,ms));const log=[];
+    for(const v of ['9','4','1000','10.000','720','24']){const q=[...body.querySelectorAll('.q')].pop();q.querySelector('input.num').value=v;[...q.querySelectorAll('button')].find(b=>b.textContent==='Prüfen').click();log.push(q.querySelector('.fb').className.includes('ok'));await wait(300);}
+    return {fertig,log,titel:STATIONS[8].steps[0].title,merk:MERK[8].html};});
+  assert.ok(r.fertig);assert.deepEqual(r.log,Array(6).fill(true));assert.equal(r.titel,'Wiederholung: Zählprinzip');assert.match(r.merk,/a · b · c/);
+  const ab=await page.evaluate(()=>A7.some(a=>a.st===8));assert.equal(ab,false,'Kombinatorik ist nicht Teil des Abschluss-Checks');
 });
