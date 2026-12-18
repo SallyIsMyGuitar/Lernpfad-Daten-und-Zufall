@@ -1432,6 +1432,9 @@ function errNote(t){
 /* Ablauf: Startkarte (Regeln, kein Autofokus) → 12 Aufgaben → Auswertung.
    Jede abgegebene Antwort wird sofort in state.a7run gespeichert ({v: Variante, a: Antworten}).
    Wer zwischendurch zur Übersicht, ins Merkheft wechselt oder neu lädt, macht an derselben Stelle weiter. */
+// Fokus nach dem Aufbau einer Aufgabe setzen, aber nie aus einem Feld oder Knopf ziehen,
+// in dem schon getippt oder ausgewählt wird (schnelle Eingabe, Tastatur, Testautomatisierung)
+function focusSoon(scope,fn){setTimeout(()=>{const a=document.activeElement;if(a&&scope.contains(a)&&a.matches('input,button'))return;fn();},50);}
 function abschluss(body,done){
   const box=h('div');body.append(box);let tasks=[],idx=0,variant=0,first=true;
   const savedRun=()=>{const r=state.a7run;return r&&Number.isInteger(r.v)&&Array.isArray(r.a)&&r.a.length<=A7.length?r:null;};
@@ -1470,7 +1473,7 @@ function abschluss(body,done){
       const list=h('div',{class:'opts'});
       shuffle(t.options.map((_,i)=>i)).forEach(i=>{const b=h('button',{class:'opt',type:'button',html:t.options[i]});
         b.addEventListener('click',()=>{if(b.disabled)return;[...list.children].forEach(x=>x.disabled=true);b.classList.add('sel');b.setAttribute('aria-pressed','true');t.given=t.options[i];t.ok=i===(t.correct||0);t.earned=a7earned(t);nxt();});list.append(b);});
-      qb.append(list);setTimeout(()=>qp.focus({preventScroll:true}),50);
+      qb.append(list);focusSoon(qb,()=>qp.focus({preventScroll:true}));
     }else if(t.kind==='multi'){
       const ws=t.parts.map(p=>ansWidget(p)),fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Antwort abgeben');let sent=false;
       t.parts.forEach((p,i)=>{const lp=h('p',{class:'qt',html:p.q,id:uid('q')});if(ws[i].input){ws[i].input.setAttribute('aria-labelledby',lp.id);ws[i].input.addEventListener('keydown',e=>{if(e.key==='Enter')(i<ws.length-1&&ws[i+1].input?ws[i+1].focus():sub());});}qb.append(lp,h('div',{},ws[i].el));});
@@ -1478,7 +1481,7 @@ function abschluss(body,done){
         sent=true;ws.forEach(w=>w.disable());btn.disabled=true;fb.className='fb';fb.textContent='Antwort gespeichert.';
         t.pr=rs.map(r=>({ok:r.ok,v:r.v,r:r.r||null,shown:r.shown}));t.given=rs.map(r=>r.shown);t.earned=a7earned(t);t.ok=t.earned===t.pts;nxt();};
       btn.addEventListener('click',sub);qb.append(h('div',{},btn),fb);
-      setTimeout(()=>idx>0?ws[0].focus():qp.focus({preventScroll:true}),50);
+      focusSoon(qb,()=>idx>0?ws[0].focus():qp.focus({preventScroll:true}));
     }else{
       const w=ansWidget(t),fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Antwort abgeben');let sent=false;
       const sub=()=>{if(sent)return;const r=w.read();if(r.status==='nan'){fb.className='fb bad';fb.textContent=r.msg;return;}
@@ -1487,7 +1490,7 @@ function abschluss(body,done){
       if(w.input)w.input.setAttribute('aria-labelledby',qp.id);
       qb.append(h('div',{},w.el,' ',btn),fb);
       // Bei der ersten Aufgabe kein Autofokus ins Eingabefeld: Auf dem iPad würde sofort die Tastatur aufgehen
-      setTimeout(()=>idx>0?w.focus():qp.focus({preventScroll:true}),50);
+      focusSoon(qb,()=>idx>0?w.focus():qp.focus({preventScroll:true}));
     }
     box.scrollIntoView({behavior:SMOOTH,block:'start'});
   }
