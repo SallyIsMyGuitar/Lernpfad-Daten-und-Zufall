@@ -142,6 +142,7 @@ svg.fig{max-width:100%;height:auto;display:block;margin:10px auto;background:#ff
 .fb.todo{color:var(--orange)}
 .wdh{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .back{margin:0 0 6px}
+.regeln{margin:-4px 0 8px;font-size:15px;color:var(--mut)}.regeln summary{color:var(--blau);font-weight:600;padding:10px 0;width:fit-content}.regeln ul{margin:0 0 6px;padding-left:20px}.regeln li{margin:3px 0}
 .a7start ul{margin:6px 0 14px;padding-left:20px}.a7start li{margin:4px 0}
 .cards h3{margin-top:0}.ckd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ink)}
 .ckd .checkin{margin-top:4px}
@@ -668,7 +669,8 @@ function practice(body,n,gens,need,done){
   const names={leicht:'🟢 leicht',standard:'🟡 standard',plus:'🔴 plus'};
   tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Niveau wählen');
   Object.keys(names).forEach(k=>{const t=h('button',{class:'tab'+(k===niv?' on':''),type:'button','aria-pressed':String(k===niv)},names[k]);t.addEventListener('click',()=>{if(k===niv)return; /* aktives Niveau erneut angetippt: Aufgabe bleibt */niv=k;[...tabs.children].forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});t.classList.add('on');t.setAttribute('aria-pressed','true');newTask(true);});tabs.append(t);});
-  body.append(h('p',{class:'muted'},`Löse mindestens ${need} Aufgaben richtig. Wähle dein Niveau – du kannst jederzeit wechseln. Eine Aufgabe zählt, wenn du sie ohne Lösungsweg schaffst (Auswahlaufgaben im 1. Versuch, Eingabeaufgaben spätestens im 2. Versuch). Tipps sind erlaubt. Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.`),tabs,area,cnt);
+  body.append(h('p',{class:'muted'},`Löse mindestens ${need} Aufgaben richtig. Wähle dein Niveau – du kannst jederzeit wechseln.`),
+    h('details',{class:'regeln'},h('summary',{},'So zählt eine Aufgabe'),h('ul',{html:'<li>Auswahlaufgaben: richtig im 1. Versuch.</li><li>Eingabeaufgaben: richtig spätestens im 2. Versuch.</li><li>Tipps sind erlaubt. Nach „Lösungsweg anzeigen“ zählt die Aufgabe nicht.</li><li>Wahrscheinlichkeiten darfst du als Bruch, Dezimalzahl oder in Prozent eingeben.</li>'})),tabs,area,cnt);
   const upd=()=>{cnt.textContent=`✓ ${solved} von ${need} gezählten Aufgaben gelöst`;};
   function newTask(focus){
     const t=gens[niv]();let tries=0,hintN=0,ok=false,solShown=false;const tNiv=niv;
@@ -1696,7 +1698,7 @@ function variantPreview(v){
 
 /* ====== Stationen ====== */
 const STATIONS={
-1:{title:'Zufallsexperimente und Häufigkeiten',komp:'Wiederholung aus Klasse 8: Zufallsexperimente erkennen, absolute und relative Häufigkeiten bestimmen.',
+1:{title:'Zufallsexperimente und Häufigkeiten',komp:'Wiederholung aus Klasse 8: Zufallsexperimente erkennen, absolute und relative Häufigkeiten bestimmen.',ziel:'Wiederholung aus Klasse 8: Du erkennst Zufallsexperimente und bestimmst absolute und relative Häufigkeiten.',
  steps:[
  {title:'Einstieg: Zufall oder nicht?',render(body,done){
    videoBlock(body,'s1','<b>Optional:</b> Schau dir ein Erklärvideo zu absoluter und relativer Häufigkeit an.');
@@ -1724,7 +1726,7 @@ const STATIONS={
     {q:'Was gibt die absolute Häufigkeit an?',options:['wie oft ein Ergebnis eingetreten ist','welchen Anteil ein Ergebnis an allen Durchführungen hat','wie viele Ergebnisse möglich sind','wie wahrscheinlich ein Ergebnis ist'],explain:'Die absolute Häufigkeit ist eine Anzahl, z. B. „12-mal“.'}]
  ],done);}}
  ]},
-2:{title:'Das Gesetz der großen Zahlen',komp:'Das empirische Gesetz der großen Zahlen anhand durchgeführter oder simulierter Zufallsexperimente beschreiben.',
+2:{title:'Das Gesetz der großen Zahlen',komp:'Das empirische Gesetz der großen Zahlen anhand durchgeführter oder simulierter Zufallsexperimente beschreiben.',ziel:'Du wirfst selbst und simulierst viele Würfe. Dabei entdeckst du: Je öfter man ein Experiment wiederholt, desto mehr stabilisiert sich die relative Häufigkeit.',
  steps:[
  {title:'Einstieg: Der Kronkorkenwurf',render(body,done){
    videoBlock(body,'s2','<b>Optional:</b> Schau dir ein Erklärvideo zum Gesetz der großen Zahlen an.');
@@ -1771,7 +1773,7 @@ const STATIONS={
     {q:'Lena sagt: „10 Versuche liefern einen genaueren Schätzwert als 1000 Versuche.“ Stimmt das?',options:['Nein, mehr Versuche liefern in der Regel einen besseren Schätzwert.','Ja, bei wenigen Versuchen zählt man genauer.','Ja, die Anzahl spielt keine Rolle.','Nein, man braucht immer genau 100 Versuche.'],explain:'Bei vielen Versuchen schwankt die relative Häufigkeit weniger.'}]
  ],done);}}
  ]},
-3:{title:'Der Ergebnisraum',komp:'Den Ergebnisraum als Menge aller möglichen Ergebnisse eines Zufallsexperiments bilden.',
+3:{title:'Der Ergebnisraum',komp:'Den Ergebnisraum als Menge aller möglichen Ergebnisse eines Zufallsexperiments bilden.',ziel:'Du schreibst alle möglichen Ergebnisse eines Zufallsexperiments als Menge auf: den Ergebnisraum Ω.',
  steps:[
  {title:'Einstieg',render(body,done){
    videoBlock(body,'s3','<b>Optional:</b> Schau dir ein Erklärvideo zum Ergebnisraum an.');
@@ -1798,7 +1800,7 @@ const STATIONS={
     {q:'Zwei Spielwürfel werden geworfen, die Augenzahlen werden addiert. Welcher Ergebnisraum ist richtig?',options:['Ω = {2; 3; 4; …; 12}','Ω = {1; 2; 3; …; 12}','Ω = {1; 2; 3; 4; 5; 6}','Ω = {2; 4; 6; …; 12}'],explain:'Die kleinste Summe ist 1 + 1 = 2, die größte 6 + 6 = 12.'}]
  ],done);}}
  ]},
-4:{title:'Ereignis und Gegenereignis',komp:'Ereignisse und Gegenereignisse als Teilmengen des Ergebnisraums darstellen.',
+4:{title:'Ereignis und Gegenereignis',komp:'Ereignisse und Gegenereignisse als Teilmengen des Ergebnisraums darstellen.',ziel:'Du gibst Ereignisse und ihre Gegenereignisse als Mengen an.',
  steps:[
  {title:'Entdecken: Ereignisse beim Würfeln',render(body,done){
    videoBlock(body,'s4','<b>Optional:</b> Schau dir ein Erklärvideo zu Ereignis und Gegenereignis an.');
@@ -1835,7 +1837,7 @@ const STATIONS={
     {q:'Ein Spielwürfel wird geworfen. E: „Die Augenzahl ist kleiner als 7.“ Was gilt?',options:['E = Ω – ein sicheres Ereignis','E = { } – ein unmögliches Ereignis','E = {1; 2; 3; 4; 5}','E = {7}'],explain:'Jede Augenzahl ist kleiner als 7.'}]
  ],done);}}
  ]},
-5:{title:'Wahrscheinlichkeit nach Laplace',komp:'Den Begriff der Wahrscheinlichkeit nach Laplace benutzen, Wahrscheinlichkeiten von Ereignissen und Gegenereignissen berechnen und von Alltagsbegriffen wie „Chance“ abgrenzen.',
+5:{title:'Wahrscheinlichkeit nach Laplace',komp:'Den Begriff der Wahrscheinlichkeit nach Laplace benutzen, Wahrscheinlichkeiten von Ereignissen und Gegenereignissen berechnen und von Alltagsbegriffen wie „Chance“ abgrenzen.',ziel:'Du berechnest Wahrscheinlichkeiten nach Laplace, auch für Gegenereignisse, und unterscheidest Wahrscheinlichkeit und „Chance“.',
  steps:[
  {title:'Laplace-Experiment oder nicht?',render(body,done){
    videoBlock(body,'s5','<b>Optional:</b> Schau dir ein Erklärvideo zur Wahrscheinlichkeit nach Laplace an.');
@@ -1884,7 +1886,7 @@ const STATIONS={
     {q:`P(E) = 0,3. Wie groß ist P(${EB})?`,options:['0,7','0,3','1,3','−0,3'],explain:`P(${EB}) = 1 − 0,3 = 0,7`}]
  ],done);}}
  ]},
-6:{title:'Schätzen, begründen, vergleichen',komp:'Wahrscheinlichkeiten abschätzen, die Einschätzung begründen und mit der berechneten Wahrscheinlichkeit vergleichen.',
+6:{title:'Schätzen, begründen, vergleichen',komp:'Wahrscheinlichkeiten abschätzen, die Einschätzung begründen und mit der berechneten Wahrscheinlichkeit vergleichen.',ziel:'Du schätzt Wahrscheinlichkeiten, begründest deine Schätzung und vergleichst sie mit der berechneten Wahrscheinlichkeit.',
  steps:[
  {title:'Glücksräder: erst schätzen, dann rechnen',render(body,done){
    videoBlock(body,'s6','<b>Optional:</b> Schau dir ein Erklärvideo zu Wahrscheinlichkeiten am Glücksrad an.');
@@ -1904,9 +1906,9 @@ const STATIONS={
     {q:'Beim Schweinewürfeln landet das Schwein sehr selten in der Position „Schnauze“. Wie viele Punkte sollte diese Position bei einer fairen Punktetabelle bringen?',options:['viele Punkte, weil sie selten ist','wenige Punkte, weil sie selten ist','gleich viele wie jede andere Position','gar keine Punkte'],explain:'Je seltener eine Position, desto mehr Punkte. Die Klassenwerte aus 100 Würfen pro Gruppe liefern dafür Schätzwerte.'}]
  ],done);}}
  ]},
-7:{title:'Abschluss-Check',komp:'Alle Kompetenzen des Lernbereichs Daten und Zufall zeigen (ohne Zusatzstation).',
+7:{title:'Abschluss-Check',komp:'Alle Kompetenzen des Lernbereichs Daten und Zufall zeigen (ohne Zusatzstation).',ziel:'Du zeigst in 12 Aufgaben, was du in den Stationen 1 bis 6 gelernt hast.',
  steps:[{title:'Abschluss-Check',render:abschluss}]},
-8:{title:'Zusatz: Baumdiagramm und Pfadregeln',zusatz:true,komp:'Freiwillig: Zählprinzip wiederholen (Kombinatorik) und als Ausblick auf Klasse 10 mehrstufige Zufallsexperimente mit einem Baumdiagramm darstellen und mit den Pfadregeln Wahrscheinlichkeiten berechnen.',
+8:{title:'Zusatz: Baumdiagramm und Pfadregeln',zusatz:true,komp:'Freiwillig: Zählprinzip wiederholen (Kombinatorik) und als Ausblick auf Klasse 10 mehrstufige Zufallsexperimente mit einem Baumdiagramm darstellen und mit den Pfadregeln Wahrscheinlichkeiten berechnen.',ziel:'Freiwillig: Du wiederholst das Zählprinzip und lernst als Ausblick auf Klasse 10 Baumdiagramme und Pfadregeln kennen.',
  steps:[
  {title:'Wiederholung: Zählprinzip',render(body,done){
    body.append(h('div',{class:'info',html:'<b>Zählprinzip:</b> Gibt es bei der 1. Stufe a Möglichkeiten, bei der 2. Stufe b und bei der 3. Stufe c Möglichkeiten, dann gibt es insgesamt <b>a · b · c</b> Möglichkeiten. Ein Baumdiagramm zeigt alle Möglichkeiten: Ihre Anzahl ist die Anzahl aller Pfade.'}));
@@ -2124,7 +2126,7 @@ function home(){
   Object.keys(STATIONS).forEach(k=>{const n=+k,st=STATIONS[n];if(st.zusatz)list.append(h('p',{class:'muted',style:'margin:14px 0 4px'},'Zusatz (freiwillig, Ausblick auf Klasse 10, ab Station 5 freigeschaltet, zählt nicht für den Abschluss-Check):'));
     const pr=stProgress(n);
     const b=h('button',{class:'stn'+(state[n]?' ok':''),type:'button'},h('div',{class:'nr','aria-hidden':'true'},state[n]?'✓':(st.zusatz?'Z':String(n))),
-      h('div',{class:'stw'},h('div',{class:'t'},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('div',{class:'s'},st.komp),
+      h('div',{class:'stw'},h('div',{class:'t'},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('div',{class:'s'},st.ziel),
         h('div',{class:'stp'},h('div',{class:'pb',role:'progressbar','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(pr.pct),'aria-label':`Fortschritt Station ${n}`},h('i',{style:`width:${pr.pct}%`})),h('span',{class:'pct'},`${pr.pct} %`)),
         h('div',{class:'sst'},pr.text)));
     if(!unlocked(n))b.disabled=true;b.addEventListener('click',()=>station(n));list.append(b);});
@@ -2179,7 +2181,7 @@ function teacherCard(){
 }
 function station(n,jump){
   const st=STATIONS[n];app.innerHTML='';
-  app.append(h('div',{class:'card'},h('h2',{},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('p',{class:'muted',html:'<b>Ziel:</b> '+st.komp})));
+  app.append(h('div',{class:'card'},h('h2',{},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('p',{class:'muted',html:'<b>Ziel:</b> '+st.ziel}),TEACHER?h('p',{class:'muted',html:'<b>Lehrplan (nur Lehrkraft-Ansicht):</b> '+st.komp}):null));
   const list=h('div');app.append(list);
   if(EXTRA[n]&&+n!==ABS)app.append(extraBox(n)); // Abschluss-Check: Zusatzaufgaben erst nach der Auswertung
   view='station';fromStation=n;
