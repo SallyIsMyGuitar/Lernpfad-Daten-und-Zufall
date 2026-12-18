@@ -68,10 +68,10 @@ test('F03: unmögliche kumulative Versuchsreihen werden abgelehnt',async()=>{
     const ins=body.querySelectorAll('table.t input');vals.forEach((v,i)=>ins[i].value=v);
     [...body.querySelectorAll('button')].find(b=>/berechnen/.test(b.textContent)).click();
     return {chart:!!body.querySelector('svg.fig'),fb:body.querySelector('.fb').textContent};},vals);
-  let r=await run(['0','25']);assert.equal(r.chart,false);assert.match(r.fb,/höchstens 15 Treffer/);
+  let r=await run(['0','15']);assert.equal(r.chart,false);assert.match(r.fb,/höchstens 10 Treffer/); // Zwischenstände 10, 20, 50, 100 wie im Arbeitsheft
   r=await run(['10','','50']);assert.equal(r.chart,true); // 10 → 50 bei 40 weiteren Würfen möglich
   r=await run(['10','','51']);assert.equal(r.chart,false);
-  r=await run(['4','12','30','60','110']);assert.equal(r.chart,true);
+  r=await run(['4','12','30','60']);assert.equal(r.chart,true);
   r=await run(['5','3']);assert.equal(r.chart,false);assert.match(r.fb,/nicht kleiner/);
 });
 

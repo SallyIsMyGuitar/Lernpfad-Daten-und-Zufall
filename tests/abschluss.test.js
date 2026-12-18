@@ -39,7 +39,7 @@ async function durchlauf(page,v,richtig){
       const ok=await page.evaluate(ziel=>{const b=[...document.querySelectorAll('#app .opts button.opt')].find(x=>x.innerHTML===ziel);if(b)b.click();return !!b;},ziel);
       assert.ok(ok,'Auswahlknopf gefunden');}
     else if(t.kind==='set'){const want=richtig?t.answer:t.universe.filter(u=>!t.answer.includes(u));
-      for(const u of want)await page.locator('#app button.chip',{hasText:new RegExp('^'+u+'$')}).click();
+      for(const u of want)await page.locator('#app button.chip',{hasText:new RegExp('^'+String(u).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$')}).click();
       if(!want.length)await page.locator('#app button.chip-leer').click();
       await page.click('text=Antwort abgeben');}
     else if(t.kind==='multi'){const ins=page.locator('#app input.num');

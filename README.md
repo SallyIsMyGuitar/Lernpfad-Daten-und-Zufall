@@ -2,7 +2,7 @@
 
 Interaktiver Lernpfad für die **9. Jahrgangsstufe (Mathematik, Realschule Bayern)**, LehrplanPLUS **M9 (I), Lernbereich 8** und **M9 (II/III), Lernbereich 7 „Daten und Zufall“** (je ca. 9 Std.). Die Kompetenzerwartungen beider Wahlpflichtfächergruppen sind wortgleich. Beim ersten Öffnen wählen die Schülerinnen und Schüler ihre Wahlpflichtfächergruppe (siehe „Wahlpflichtfächergruppe“). Die Schülerinnen und Schüler erarbeiten das Kapitel selbstständig. Sie führen Zufallsexperimente durch oder simulieren sie, entdecken Regeln selbst und üben auf ihrem Niveau.
 
-Der Lernpfad eignet sich für einen Projekttag mit echten Experimenten (Kronkorken, Reißnagel, Legostein, Schnüre). Er funktioniert aber auch allein, weil alle Experimente zusätzlich simuliert werden.
+Der Lernpfad eignet sich für einen Projekttag mit echten Experimenten (Würfeln in Gruppen, Gummibärchen, Kronkorken, Wettkönig-Würfel, Säckchen, Schnüre, Schweinewürfeln). Kontexte, Bezeichnungen und Merksätze folgen den Materialien des Projekttags (Präsentation und Arbeitsheft). Er funktioniert aber auch allein, weil alle Experimente zusätzlich simuliert werden.
 
 > **Status: Beta-Phase – in Prüfung.** Alle Stationen müssen noch von der Lehrkraft fachlich und didaktisch geprüft werden. Sie sind noch **nicht für den Unterricht freigegeben**. Erklärvideos sind noch nicht eingetragen (siehe „Noch offen“).
 
@@ -32,14 +32,14 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 
 | Nr. | Station | Kompetenzerwartung (LehrplanPLUS M9 (I) LB 8 / M9 (II/III) LB 7) | Stand |
 |---|---|---|---|
-| 1 | Zufallsexperimente und Häufigkeiten: digitaler Würfel mit Strichliste, absolute und relative Häufigkeit, erwartete Anzahl als Richtwert; Übungsdaten passend zum Gerät (Binomialmodell), Vergleich Tim/Mia prüft „mehr Sechsen ≠ größerer Anteil“ | Wiederholung aus Jgst. 8 (II/III: LB 6; I: Lernbereich ungeprüft) | in Prüfung |
-| 2 | Das Gesetz der großen Zahlen: Simulation (Reißnagel, Kronkorken, Legostein, Münze, Würfel) mit Verlaufsdiagramm, Tabelle „Anfang und Ende“ (nach 10, 100, 1000 Würfen), Vergleich mehrerer Reihen, optional eigene Versuchsreihe eintragen, Lückentext | empirisches Gesetz der großen Zahlen beschreiben | in Prüfung |
-| 3 | Der Ergebnisraum Ω; festlegen, was beobachtet wird; Glücksrad mit sechs gleich großen Feldern 1, 1, 2, 3, 3, 3 (roter Faden bis Station 5) | Ergebnisraum bilden | in Prüfung |
-| 4 | Ereignis und Gegenereignis als Teilmengen, unmögliches und sicheres Ereignis, inklusives „oder“, Gegenereignis sprachlich begründen | Ereignisse und Gegenereignisse als Teilmengen darstellen | in Prüfung |
-| 5 | Wahrscheinlichkeit nach Laplace, Felder statt Zahlen zählen (P(1) = 2/6, P(2) = 1/6, P(3) = 3/6), Übertrag auf Kugeln und Farben, P(Ē) = 1 − P(E), „1 Gewinn unter 5 Losen“ gegen „Chance 1 zu 5“, „fifty-fifty“ | Laplace-Wahrscheinlichkeit benutzen und abgrenzen; Wahrscheinlichkeiten berechnen | in Prüfung |
-| 6 | Schätzen, begründen, vergleichen: Glücksräder (1. schätzen, unbenotet → 2. mit Viertel-/Halbkreis begründen → 3. rechnen, Winkel erst jetzt sichtbar → 4. Abweichung in Prozentpunkten), Kreise aus Schnüren (Partnerende wird ausgelost, Rückmeldung aus den eigenen Daten, Modellwert ⅔), Schweinewürfeln (Spielregel, beobachtete Häufigkeiten mit Gleichständen, Modellwerte getrennt) | Wahrscheinlichkeiten abschätzen, begründen und mit der Berechnung vergleichen | in Prüfung |
+| 1 | Zufallsexperimente und Häufigkeiten: 60 Würfe pro Gruppe mit Strichliste und Vergleich mit 600 Würfen der Klasse, Gummibärchen-Päckchen auszählen (DR, R, O, Gr, G, W), absolute und relative Häufigkeit, erwartete Anzahl als Richtwert; Übungsdaten passend zum Gerät (Binomialmodell), Vergleich Tim/Mia prüft „mehr Sechsen ≠ größerer Anteil“ | Wiederholung aus Jgst. 8 (II/III: LB 6; I: Lernbereich ungeprüft) | in Prüfung |
+| 2 | Das Gesetz der großen Zahlen: Einstieg Kronkorkenwurf mit unbewertetem Tipp, Simulation (Kronkorken, Wettkönig-Würfel, Reißnagel, Legostein, Münze, Würfel) mit Verlaufsdiagramm, Tabelle „Anfang und Ende“ (nach 10, 20, 50, 100 und mehr Würfen), Vergleich mehrerer Reihen, optional eigene Versuchsreihe eintragen, Lückentext | empirisches Gesetz der großen Zahlen beschreiben | in Prüfung |
+| 3 | Der Ergebnisraum Ω; festlegen, was beobachtet wird (Wettkönig: Farbe statt Feld); Gummibärchen, Säckchen mit R, B, S, G (ohne Zurücklegen 12 Ergebnisse) | Ergebnisraum bilden | in Prüfung |
+| 4 | Ereignis und Gegenereignis als Teilmengen am Säckchen, Arten von Ereignissen (unmöglich, sicher, Elementarereignis), inklusives „oder“, Gegenereignis sprachlich begründen | Ereignisse und Gegenereignisse als Teilmengen darstellen | in Prüfung |
+| 5 | Wahrscheinlichkeit nach Laplace, Wettkönig-Würfel (20 Felder: 7 rot, 5 grün, 5 gelb, 3 blau; für die Farben kein Laplace-Experiment, für die Felder schon), Glücksrad mit 12 Sektoren gestalten, P(Ē) = 1 − P(E), „1 Gewinn unter 5 Losen“ gegen „Chance 1 zu 5“, „fifty-fifty“ | Laplace-Wahrscheinlichkeit benutzen und abgrenzen; Wahrscheinlichkeiten berechnen | in Prüfung |
+| 6 | Schätzen, begründen, vergleichen: Glücksräder (1. schätzen, unbenotet → 2. mit Viertel-/Halbkreis begründen → 3. rechnen, Winkel erst jetzt sichtbar → 4. Abweichung in Prozentpunkten), Kreise aus Schnüren (Enden F1-E1 … F2-E2, 12 Pfade, davon 8 großer Kreis; Partnerende wird ausgelost, Rückmeldung aus den eigenen Daten, Modellwert ⅔), Schweinewürfeln (Positionen Sau, Suhle, Haxe, Schnauze, Backe mit 1, 5, 5, 10, 15 Punkten; Spielregel, beobachtete Häufigkeiten mit Gleichständen, Modellwerte getrennt) | Wahrscheinlichkeiten abschätzen, begründen und mit der Berechnung vergleichen | in Prüfung |
 | 7 | Abschluss-Check | alle | in Prüfung |
-| Z | Zusatz: Baumdiagramm und Pfadregeln; dieselbe Urne mit und ohne Zurücklegen nebeneinander, Nullpfade gestrichelt und als „unmöglich“ markiert, Musterzeichnungen in den Zusatzaufgaben | **Ausblick auf Jgst. 10** (II/III: LB 5; I: Lernbereich ungeprüft) – nicht Teil von M9 | in Prüfung |
+| Z | Zusatz: Wiederholung Zählprinzip (Schloss, Münze, Menü), Säckchen mit und ohne Zurücklegen (16 bzw. 12 Ergebnisse), Baumdiagramm und Pfadregeln; dieselbe Urne mit und ohne Zurücklegen nebeneinander, Nullpfade gestrichelt und als „unmöglich“ markiert, Musterzeichnungen in den Zusatzaufgaben | **Ausblick auf Jgst. 10** (II/III: LB 5; I: Lernbereich ungeprüft) – nicht Teil von M9 | in Prüfung |
 
 **Abschluss-Check (Station 7):** 12 Aufgaben aus den Stationen 1–6 mit insgesamt 16 Punkten (je 1 oder 2 Punkte), ein Versuch pro Aufgabe. Die Rückmeldung kommt erst in der Auswertung. Bestanden ab 8 Punkten (50 %). Keine Note. Vor der ersten Aufgabe erklärt eine Startkarte die Regeln. Jede abgegebene Antwort wird gespeichert, sodass ein unterbrochener Check (Wechsel ins Merkheft, Neuladen) an derselben Stelle weitergeht. Die Zusatzaufgaben zu Station 7 erscheinen erst nach der Auswertung. Bei Bestehen steht die Check-in-Karte direkt unter dem Ergebnis. Alle Check-in-Karten lassen sich in der Übersicht unter „Deine Check-in-Karten“ jederzeit wieder aufrufen.
 
@@ -66,7 +66,7 @@ Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen
 
 **Zusatzstation Baumdiagramm:** Mehrstufige Zufallsexperimente, Baumdiagramme mit Pfadwahrscheinlichkeiten und die Pfadregeln stehen laut LehrplanPLUS erst in M10 (II/III), LB 5. Auch in M10 (I) gehören sie zu „Daten und Zufall“ (vgl. ISB-Beispielaufgaben zur Abschlussprüfung I). Die Station ist deshalb freiwillig. Sie wird nach Station 5 freigeschaltet und zählt nicht für den Abschluss-Check.
 
-**Speicherstand:** Der Fortschritt trägt eine Schema-Version (`v`). Ändern sich die Schritte einer Station, rechnet `migrate()` vorhandene Fortschritte um (v2: neuer Schritt in Station 5).
+**Speicherstand:** Der Fortschritt trägt eine Schema-Version (`v`). Ändern sich die Schritte einer Station, rechnet `migrate()` vorhandene Fortschritte um (v2: neuer Schritt in Station 5; v3: neuer Schritt „Gummibärchen“ in Station 1 und „Wiederholung: Zählprinzip“ in der Zusatzstation, ein angefangener Abschluss-Check wird verworfen, weil sich Aufgaben geändert haben).
 
 ## Zusatzaufgaben
 
@@ -74,14 +74,15 @@ Freiwillige Aufgaben (3 je Station, dazu „Gemischte Aufgaben“ und Aufgaben z
 
 ## Simulationen und Modellwerte
 
-Reißnagel, Kronkorken, Legostein und das Schwein beim Schweinewürfeln sind unregelmäßige Zufallsgeräte. Die Simulation verwendet dafür **angenommene Modellwerte**. Die Seite weist darauf hin, dass echte Gegenstände andere Werte liefern können.
+Kronkorken, Reißnagel, Legostein und das Schwein beim Schweinewürfeln sind unregelmäßige Zufallsgeräte. Die Simulation verwendet dafür **angenommene Modellwerte**. Die Seite weist darauf hin, dass echte Gegenstände andere Werte liefern können.
 
 | Gerät | Modellwerte |
 |---|---|
+| Kronkorken | Rückenlage 0,6 · Zackenlage 0,4 |
 | Reißnagel | Rücken 0,6 · Seite 0,4 |
-| Kronkorken | Rücken 0,38 · Kante 0,62 |
 | Legostein 2 × 4 | 1 (Noppen oben) 0,35 · 2 (Noppen unten) 0,05 · 3, 4 (lange Seiten) je 0,27 · 5, 6 (kurze Seiten) je 0,03 |
-| Schwein | Seite 0,65 · Rücken 0,22 · auf den Beinen 0,09 · Schnauze 0,03 · Backe 0,01 |
+| Schwein | Sau 0,65 · Suhle 0,22 · Haxe 0,09 · Schnauze 0,03 · Backe 0,01 |
+| Wettkönig-Würfel | rot 7/20 · grün 5/20 · gelb 5/20 · blau 3/20 (exakt, 20 gleich große Felder) |
 | Kreise aus Schnüren | ein großer Kreis ⅔ · zwei kleine Kreise ⅓ (exakt) |
 
 Die Werte sind **Beispielwerte**. Sie hängen von Material, Bauform, Untergrund und Wurftechnik ab. Die Simulation in Station 2 zeigt die verwendeten Werte an.
@@ -184,9 +185,9 @@ Die Tests öffnen `index.html` in Chromium (Playwright) und verwenden den eingeb
 | Datei | Inhalt |
 |---|---|
 | `tests/bausteine.test.js` | Testfälle 1 und 3: Eingabeprüfung an echten Aufgaben (1/200, 1/6, 0 und 1, ungültige Eingaben ohne Versuch), Anzahlen, leere Menge, genau eine richtige Auswahloption |
-| `tests/stationen12.test.js` | Testfall 2 (kumulative Reihen mit Lücken), veraltete Auswertung, Häufigkeiten passend zum Gerät, Tim/Mia, erwartete Anzahl, Simulation: Neuladen, Reihenvergleich, Obergrenze, Gerätewechsel |
-| `tests/stationen345.test.js` | Testfall 3 (Rad 1, 1, 2, 3, 3, 3), Ergebnis festlegen, inklusives Oder, Gegenereignis begründen, „1 unter 5“/„1 zu 5“, eindeutige Exit-Ticket-Optionen, Migration des Speicherstands |
-| `tests/station6-zusatz.test.js` | Testfälle 4, 5, 6: Urnen 3/6 und 4/8, Schnurreihe 99 zu 101 und Gleichstand, Schwein 319/117/45/9/10 und 320/117/45/9/9, Winkel erst nach der Schätzung, alle 180 zGen-Kombinationen durch Auszählen, Nullpfade, mit/ohne Zurücklegen |
+| `tests/stationen12.test.js` | Testfall 2 (kumulative Reihen mit Lücken), 60 Würfe und Klassentabelle, Gummibärchen, veraltete Auswertung, Häufigkeiten passend zum Gerät, Tim/Mia, erwartete Anzahl, Simulation: Neuladen, Reihenvergleich, Obergrenze, Gerätewechsel |
+| `tests/stationen345.test.js` | Testfall 3 (Wettkönig-Würfel 7/5/5/3 statt Rad 1, 1, 2, 3, 3, 3), Säckchen und Arten von Ereignissen, Ergebnis festlegen, inklusives Oder, Gegenereignis begründen, „1 unter 5“/„1 zu 5“, eindeutige Exit-Ticket-Optionen, Migration des Speicherstands |
+| `tests/station6-zusatz.test.js` | Testfälle 4, 5, 6: Urnen 3/6 und 4/8, Schnüre 12/8 Pfade, Zählprinzip, Säckchen mit/ohne Zurücklegen, Schnurreihe 99 zu 101 und Gleichstand, Schwein 319/117/45/9/10 und 320/117/45/9/9, Winkel erst nach der Schätzung, alle 180 zGen-Kombinationen durch Auszählen, Nullpfade, mit/ohne Zurücklegen |
 | `tests/ueben-abschluss.test.js` | Testfälle 7–10: Zählregeln beim Üben, Text und Abbildung, Abschluss 7/16, 8/16, 16/16 und Teilpunkte, Freischaltungen, getrennter Lehrkraft-Speicher, Rückweg aus Merkheft/Zusatz, WPFG-Links, Tastatur, Druck mit/ohne Lösungen |
 | `tests/mathematik.test.js` | Bewertung von Wahrscheinlichkeiten (Bruch, Dezimalzahl, Prozent, Grenzwerte), alle 22 Aufgabengeneratoren mit je 1000 Varianten, Auswahlaufgaben ohne Dubletten, Mengen, Baumdiagramme, eigene Versuchsreihe |
 | `tests/speicherung.test.js` | Fortschritt mit mehreren Tabs, Synchronisation, Zurücksetzen, Speicherfehler, alte Speicherstände, Eingabesicherheit, Lehrkraftansicht, Kontrollcodes |
