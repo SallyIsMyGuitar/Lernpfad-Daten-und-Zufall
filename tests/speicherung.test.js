@@ -36,7 +36,8 @@ test('F02: Änderungen aus einem anderen Tab erscheinen auf der Übersicht',asyn
   // Zurücksetzen in Tab B lädt Tab A neu
   await B.evaluate(()=>{resetAll();home();});
   await A.waitForFunction(()=>!document.querySelector('.stn.ok'));
-  assert.deepEqual(await stored(A),{});
+  // Speicher über Tab B lesen: Tab A lädt gerade neu, ein evaluate dort kann ins Leere laufen
+  assert.deepEqual(await stored(B),{});
   await ctx.close();
 });
 
