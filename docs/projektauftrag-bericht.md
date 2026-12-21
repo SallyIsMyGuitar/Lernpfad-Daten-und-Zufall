@@ -59,7 +59,7 @@ Die sechs Zuständigkeiten des Auftrags sind in fünf Pull Requests umgesetzt (g
 
 ## Kompetenzmatrix
 
-Lehrplanbezug: M9 (I) LB 8 und M9 (II/III) LB 7, Kompetenzerwartungen laut Lehrkraft wortgleich. **Quellen nicht aus der Cloud geprüft** (siehe offene Entscheidungen).
+Lehrplanbezug: M9 (I) LB 8 und M9 (II/III) LB 7, Kompetenzerwartungen laut Lehrkraft wortgleich. Am 21.12.2026 im LehrplanPLUS bestätigt.
 
 | Lernziel | Einstieg | Pflichtübung | Exit-Ticket | Abschlussaufgabe |
 |---|---|---|---|---|
@@ -69,7 +69,7 @@ Lehrplanbezug: M9 (I) LB 8 und M9 (II/III) LB 7, Kompetenzerwartungen laut Lehrk
 | Ereignis und Gegenereignis als Teilmengen (inkl. „oder“) | St. 4: Würfel, „oder“, Lea, Rad | St. 4 Üben (4) | St. 4 | Pos. 7, 8 (2 P.) |
 | Laplace-Wahrscheinlichkeit benutzen und abgrenzen | St. 5: Laplace oder nicht, Formel, Felder und Kugeln, Gegenereignis, Chance | St. 5 Üben (5) | St. 5 | Pos. 9, 10 (2 P.), 11 |
 | Wahrscheinlichkeiten schätzen, begründen, vergleichen | St. 6: Glücksräder, Schnüre, Schwein | St. 6 Üben (4) | St. 6 | Pos. 12 (2 P.) |
-| Ausblick Jgst. 10: Baumdiagramm, Pfadregeln | Zusatz: zweimal ziehen, Pfadregeln, mit/ohne Zurücklegen | Zusatz Üben (4) | Zusatz | – (freiwillig, nicht im Abschluss) |
+| Wiederholung M5/M8: Zählprinzip, Baumdiagramm; Ausblick Jgst. 10: Pfadregeln | Zusatz: zweimal ziehen, Pfadregeln, mit/ohne Zurücklegen | Zusatz Üben (4) | Zusatz | – (freiwillig, nicht im Abschluss) |
 
 Hinweis: Beim Üben bleibt die Niveauwahl frei. Jede Kernkompetenz ist über Einstieg, Exit-Ticket und Abschluss-Check verpflichtend abgedeckt, nicht über die Übungsaufgaben.
 
@@ -100,7 +100,7 @@ Ausgeführt: `npm test` (node:test + Playwright 1.63.0, Chromium headless). Erge
 
 ## Offene Entscheidungen für die Lehrkraft
 
-1. **Lehrplanabgleich:** Kompetenzerwartungen und Lernbereichsnummern (Jgst. 8 und 10 für WPFG I) im Browser auf LehrplanPLUS bestätigen.
+1. **Lehrplanabgleich:** Kompetenzerwartungen und Lernbereichsnummern (Jgst. 8 und 10 für WPFG I) im Browser auf LehrplanPLUS bestätigen. **Erledigt am 21.12.2026:** M9 (I) LB 8 und M9 (II/III) LB 7 bestätigt; Jgst. 8: I = LB 7, II/III = LB 6; Jgst. 10: I und II/III = LB 5.
 2. **Teilpunkte:** Regeln bestätigen (Folgefehler zählt, Mengen-Teilpunkt bei genau einem falschen Ergebnis).
 3. **Üben:** Freie Niveauwahl beibehalten oder einen Pflichtmix je Station festlegen.
 4. **Modellwerte:** Reißnagel 0,6, Kronkorken 0,38/0,62, Schwein (65/22/9/3/1 %) mit eigenen Klassendaten abgleichen.
