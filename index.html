@@ -510,7 +510,7 @@ Säckchen mit R, B, S, G, zweimal ziehen ohne Zurücklegen: Ω = {(R|B); (R|S); 
 <p><b>Arten von Ereignissen:</b></p>
 <ul><li><b>Unmögliches Ereignis:</b> E kann nie eintreten. E ist die leere Menge: E = { }.</li>
 <li><b>Sicheres Ereignis:</b> E tritt immer ein. E ist gleich dem Ergebnisraum: E = Ω.</li>
-<li><b>Elementarereignis:</b> E enthält nur ein Ergebnis, z. B. E = {blau}.</li></ul>
+<li><b>Elementarereignis</b> (Zusatzbegriff): E enthält nur ein Ergebnis, z. B. E = {blau}.</li></ul>
 <p><b>„oder“</b> bedeutet: Mindestens eine der Bedingungen ist erfüllt (auch beide).</p>
 <div class="ex"><b>Beispiel (Spielwürfel):</b> Ω = {1; 2; 3; 4; 5; 6}<br>
 E: „Die Augenzahl ist gerade.“ &nbsp; E = {2; 4; 6}<br>
@@ -547,7 +547,7 @@ P(Feld) = ${fr('90°','360°')} = ${fr(1,4)} = 25 %</div>`},
 <div class="ex"><b>Beispiel:</b> Urne mit 2 roten und 1 blauen Kugel, zweimal ziehen <b>ohne Zurücklegen</b>.<br>
 P(RR) = ${fr(2,3)} · ${fr(1,2)} = ${fr(1,3)}<br>
 P(eine rote und eine blaue) = P(RB) + P(BR) = ${fr(2,3)} · ${fr(1,2)} + ${fr(1,3)} · ${fr(2,2)} = ${fr(1,3)} + ${fr(1,3)} = ${fr(2,3)}</div>
-<p class="muted">Ausblick: Dieses Thema wird in der Jahrgangsstufe 10 ausführlich behandelt.</p>`}
+<p class="muted">Zählprinzip und Baumdiagramme kennst du schon aus Klasse 5 und 8. Neu ist hier das Rechnen mit Wahrscheinlichkeiten im Baumdiagramm (Pfadregeln). Das ist ein Ausblick auf Klasse 10.</p>`}
 };
 
 /* ====== Bausteine ======
@@ -1928,7 +1928,7 @@ const STATIONS={
        explain:`E = {5; 6}, also ${EB} = {1; 2; 3; 4}: „höchstens 4“. Begründung: Jedes Ergebnis aus Ω gehört entweder zu E oder zu ${EB}.`,hint:'Prüfe jede Augenzahl von 1 bis 6.'},
      {type:'set',html:`<div class="fig-row">${sackSvg()}</div><p><b>Das Säckchen aus Station 3:</b> R, B, S, G, zweimal ziehen ohne Zurücklegen. Ω hat 12 Ergebnisse.</p>`,q:'E: „Die zweite Kugel ist gelb.“ Tippe alle Ergebnisse an, die zu E gehören.',universe:sackPaare(false),answer:['(R|G)','(B|G)','(S|G)'],setName:'E',hint:'An der zweiten Stelle muss G stehen.',explain:'E = {(R|G); (B|G); (S|G)}. (G|G) gibt es ohne Zurücklegen nicht.'},
      {type:'mc',q:`Wie lautet das Gegenereignis ${EB} in Worten?`,options:['„Die zweite Kugel ist nicht gelb.“','„Keine Kugel ist gelb.“','„Die erste Kugel ist gelb.“'],why:['','(G|R) gehört zu Ē, obwohl dort eine gelbe Kugel dabei ist.','Zu Ē gehören auch Paare wie (R|B), bei denen die erste Kugel nicht gelb ist.'],hint:'Ē enthält alle übrigen Paare aus Ω.',explain:`${EB} enthält die 9 übrigen Paare, z. B. (R|B) und (G|R).`},
-     {type:'mc',html:'<div class="info"><b>Arten von Ereignissen:</b> unmöglich (E = { }), sicher (E = Ω), Elementarereignis (genau ein Ergebnis).</div>',q:'„Die zweite Kugel ist grün.“ Welche Art von Ereignis ist das?',options:['unmögliches Ereignis: E = { }','sicheres Ereignis: E = Ω','Elementarereignis'],hint:'Liegt eine grüne Kugel im Säckchen?'},
+     {type:'mc',html:'<div class="info"><b>Arten von Ereignissen:</b> unmöglich (E = { }), sicher (E = Ω), Elementarereignis (genau ein Ergebnis, Zusatzbegriff).</div>',q:'„Die zweite Kugel ist grün.“ Welche Art von Ereignis ist das?',options:['unmögliches Ereignis: E = { }','sicheres Ereignis: E = Ω','Elementarereignis'],hint:'Liegt eine grüne Kugel im Säckchen?'},
      {type:'mc',q:'„Es werden zwei Kugeln gezogen.“ Welche Art von Ereignis ist das?',options:['sicheres Ereignis: E = Ω','unmögliches Ereignis: E = { }','Elementarereignis'],hint:'Tritt das bei jeder Ziehung ein?'},
      {type:'set',q:'„Erst rot, dann gelb.“ Gib das Ereignis als Menge an.',universe:sackPaare(false),answer:['(R|G)'],setName:'E',hint:'Die Reihenfolge zählt.',explain:'E = {(R|G)} enthält genau ein Ergebnis: ein <b>Elementarereignis</b>.'},
      {type:'set',html:`<div class="fig-row">${wkSvg(260)}</div><p>Der Wettkönig-Würfel: Ω = {rot; grün; gelb; blau}.</p>`,q:`E: „Ameise oder Frosch bekommt den Punkt.“ (rot oder grün) Gib das Gegenereignis ${EB} als Menge an.`,universe:['rot','grün','gelb','blau'],answer:['gelb','blau'],setName:EB,hint:'Welche Farben bleiben übrig?',explain:`E = {rot; grün}, ${EB} = {gelb; blau}: „Schnecke oder Igel bekommt den Punkt.“`}
@@ -2018,7 +2018,7 @@ const STATIONS={
  ]},
 7:{title:'Abschluss-Check',komp:'Alle Kompetenzen des Lernbereichs Daten und Zufall zeigen (ohne Zusatzstation).',ziel:'Du zeigst in 12 Aufgaben, was du in den Stationen 1 bis 6 gelernt hast.',
  steps:[{title:'Ablauf und Start',render:abschluss}]},
-8:{title:'Zusatz: Baumdiagramm und Pfadregeln',zusatz:true,komp:'Freiwillig: Zählprinzip wiederholen (Kombinatorik) und als Ausblick auf Klasse 10 mehrstufige Zufallsexperimente mit einem Baumdiagramm darstellen und mit den Pfadregeln Wahrscheinlichkeiten berechnen.',ziel:'Freiwillig: Du wiederholst das Zählprinzip und lernst als Ausblick auf Klasse 10 Baumdiagramme und Pfadregeln kennen.',
+8:{title:'Zusatz: Baumdiagramm und Pfadregeln',zusatz:true,komp:'Freiwillig: Zählprinzip (M5, 1.4 Kombinatorik) und Baumdiagramme zum Darstellen von Ergebnissen (M8) wiederholen. Ausblick auf M10, LB 5: Pfaden im Baumdiagramm Wahrscheinlichkeiten zuordnen und die Pfadregeln anwenden.',ziel:'Freiwillig: Du wiederholst Zählprinzip und Baumdiagramm und lernst als Ausblick auf Klasse 10 die Pfadregeln kennen.',
  steps:[
  {title:'Wiederholung: Zählprinzip',render(body,done){
    body.append(h('div',{class:'info',html:'<b>Zählprinzip:</b> Gibt es bei der 1. Stufe a Möglichkeiten, bei der 2. Stufe b und bei der 3. Stufe c Möglichkeiten, dann gibt es insgesamt <b>a · b · c</b> Möglichkeiten. Ein Baumdiagramm zeigt alle Möglichkeiten: Ihre Anzahl ist die Anzahl aller Pfade.'}));
@@ -2033,7 +2033,7 @@ const STATIONS={
  }},
  {title:'Einstieg: Zweimal ziehen',render(body,done){
    videoBlock(body,'s8','<b>Optional:</b> Schau dir ein Erklärvideo zum Baumdiagramm an.');
-   body.append(h('div',{class:'info',html:'<b>Ausblick auf Klasse 10:</b> In einer Urne liegen <b>2 rote</b> und <b>1 blaue</b> Kugel. Es wird zweimal nacheinander gezogen, <b>ohne Zurücklegen</b>. Das ist ein <b>zweistufiges</b> Zufallsexperiment. Ein <b>Baumdiagramm</b> zeigt alle Möglichkeiten.'}));
+   body.append(h('div',{class:'info',html:'<b>Ausblick auf Klasse 10:</b> Baumdiagramme kennst du aus Klasse 8. Neu sind die Wahrscheinlichkeiten an den Ästen. In einer Urne liegen <b>2 rote</b> und <b>1 blaue</b> Kugel. Es wird zweimal nacheinander gezogen, <b>ohne Zurücklegen</b>. Das ist ein <b>zweistufiges</b> Zufallsexperiment. Ein <b>Baumdiagramm</b> zeigt alle Möglichkeiten.'}));
    const fig=h('div',{html:urnSvg([['rot',2],['blau',1]])+treeSvg({p:['?','?'],q:[['?','?'],['?','?']]})});body.append(fig);
    const set=(p,q)=>{fig.innerHTML=urnSvg([['rot',2],['blau',1]])+treeSvg({p,q});};
    guided(body,[
@@ -2240,7 +2240,7 @@ function home(){
   const was=seen;seen={all:doneN/core.length*100,st:{},ok:{}};
   const hasData=Object.keys(state).some(k=>k!=='wpfg'&&k!=='v');
   const list=h('div',{class:'stations'});
-  Object.keys(STATIONS).forEach(k=>{const n=+k,st=STATIONS[n];if(st.zusatz)list.append(h('p',{class:'muted',style:'margin:14px 0 4px'},'Zusatz (freiwillig, Ausblick auf Klasse 10, ab Station 5 freigeschaltet, zählt nicht für den Abschluss-Check):'));
+  Object.keys(STATIONS).forEach(k=>{const n=+k,st=STATIONS[n];if(st.zusatz)list.append(h('p',{class:'muted',style:'margin:14px 0 4px'},'Zusatz (freiwillig, Wiederholung und Ausblick auf Klasse 10, ab Station 5 freigeschaltet, zählt nicht für den Abschluss-Check):'));
     const pr=stProgress(n);
     const b=h('button',{class:'stn'+(state[n]?' ok':''),type:'button'},h('div',{class:'nr','aria-hidden':'true'},state[n]?'✓':(st.zusatz?'Z':String(n))),
       h('div',{class:'stw'},h('div',{class:'t'},st.zusatz?st.title:`Station ${n}: ${st.title}`),h('div',{class:'s'},st.ziel),

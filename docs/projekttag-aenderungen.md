@@ -49,17 +49,19 @@ Unverändert: Aufbau der Stationen, Niveaus ★/★★/★★★ (leicht, standa
 
 ## Lehrplanbezug (erneut geprüft)
 
-LehrplanPLUS ist aus der Cloud-Umgebung nicht erreichbar. Die Prüfung stützt sich auf die bereits bestätigte Zuordnung (Kompetenzerwartungen M9 (I) LB 8 = M9 (II/III) LB 7). Was nicht geprüft werden konnte, ist markiert.
+**Nachtrag 21.12.2026:** Der Abgleich mit LehrplanPLUS ist erfolgt, die Tabelle ist aktualisiert.
+
+Zum Zeitpunkt des Einbaus war LehrplanPLUS nicht erreichbar. Die Prüfung stützte sich damals auf die bereits bestätigte Zuordnung (Kompetenzerwartungen M9 (I) LB 8 = M9 (II/III) LB 7). Was nicht geprüft werden konnte, ist markiert.
 
 | Inhalt aus dem Material | Ort im Lernpfad | Bezug | Status |
 |---|---|---|---|
 | Absolute/relative Häufigkeit, Gummibärchen, 60 Würfe | St. 1 | Wiederholung Jgst. 8 | wie bisher |
 | Kronkorken, Gruppe vs. Klasse, Folie 21–24 | St. 2 | Gesetz der großen Zahlen | passt |
 | Ergebnis, Ergebnisraum, Säckchen | St. 3 | Ergebnisraum | passt |
-| Ereignis, Gegenereignis, Arten von Ereignissen | St. 4 | Ereignis als Teilmenge | passt; Begriff „Elementarereignis“ im Wortlaut der KE **ungeprüft** |
+| Ereignis, Gegenereignis, Arten von Ereignissen | St. 4 | Ereignis als Teilmenge | passt; Begriff „Elementarereignis“ steht nicht im Lehrplan (geprüft 21.12.2026), als Zusatzbegriff gekennzeichnet |
 | Wettkönig, Glücksrad gestalten | St. 5 | Laplace und Abgrenzung | passt |
 | Schwein, Schnüre | St. 6 | Schätzen, begründen, vergleichen | passt |
-| Zählprinzip | Zusatzstation | laut Präsentation Wiederholung; Jahrgangsstufe und Lernbereich **ungeprüft** | freiwillig, nicht im Abschluss-Check |
-| Mit/ohne Zurücklegen, Baumdiagramm | Zusatzstation | Ausblick Jgst. 10 | wie bisher |
+| Zählprinzip | Zusatzstation | Wiederholung aus M5 (1.4 Kombinatorik), geprüft 21.12.2026 | freiwillig, nicht im Abschluss-Check |
+| Mit/ohne Zurücklegen, Baumdiagramm | Zusatzstation | Baumdiagramm: M8; Pfadregeln: Ausblick M10, LB 5 | geprüft 21.12.2026 |
 
-Bitte im Browser prüfen: (1) In welcher Jahrgangsstufe das Zählprinzip im LehrplanPLUS steht (I und II/III), (2) ob „Elementarereignis“ als Begriff in M9 vorgesehen ist.
+Ergebnis der beiden offenen Fragen: (1) Das Zählprinzip steht in M5, 1.4 Kombinatorik (gemeinsam für alle Gruppen). (2) „Elementarereignis“ kommt in M5 bis M10 nicht vor.
