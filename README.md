@@ -24,6 +24,7 @@ Die Seite besteht aus **einer einzigen Datei** (`index.html`) ohne Abhängigkeit
   - Werte unter 0 oder über 1 bzw. 100 % werden nicht gewertet, sondern mit einem Hinweis zurückgegeben. Das gilt auch für eine Zahl über 1 ohne Prozentzeichen (z. B. `50`).
 - Anzahlen (z. B. „Wie oft …?“, „Wie viele Ergebnisse …?“) müssen ganze, nicht negative Zahlen sein. Kommazahlen oder negative Werte werden ohne Versuchskosten mit einem Hinweis zurückgegeben. `1.000` wird als Tausend gelesen.
 - Ereignisse und Ergebnisräume werden als Menge eingegeben, indem man die Ergebnisse antippt. Für das unmögliche Ereignis gibt es den Baustein **„{ } leere Menge“**. Wer gar nichts antippt, bekommt einen Hinweis statt einer Wertung.
+- **Rückmeldung beim Üben:** Jede Falschoption einer Auswahlaufgabe hat eine eigene Begründung. Bei Eingaben werden typische Fehler gezielt benannt, ohne die Lösung zu verraten: Gegenereignis angegeben, „Chance“ statt Wahrscheinlichkeit, Farben statt Felder gezählt, mit/ohne Zurücklegen verwechselt, bei „oder“ doppelt gezählt, überflüssiges Prozentzeichen, fehlende oder überzählige Ergebnisse einer Menge (`fehlerNote()`, Feld `fehler` in den Aufgaben).
 - Bei Auswahlaufgaben kann jede Falschoption eine eigene Begründung bekommen. Automatische Tests prüfen, dass in jeder Auswahlaufgabe genau eine Option fachlich richtig ist (gleichwertige Mengen, Brüche und Prozentwerte werden erkannt).
 
 Im Kopf der Seite gibt es eine Übersicht aller Merkheft-Einträge zum Nachlesen, Drucken oder als PDF sichern.
@@ -191,6 +192,7 @@ Die Tests öffnen `index.html` in Chromium (Playwright) und verwenden den eingeb
 | `tests/ueben-abschluss.test.js` | Testfälle 7–10: Zählregeln beim Üben, Text und Abbildung, Abschluss 7/16, 8/16, 16/16 und Teilpunkte, Freischaltungen, getrennter Lehrkraft-Speicher, Rückweg aus Merkheft/Zusatz, WPFG-Links, Tastatur, Druck mit/ohne Lösungen |
 | `tests/mathematik.test.js` | Bewertung von Wahrscheinlichkeiten (Bruch, Dezimalzahl, Prozent, Grenzwerte), alle 22 Aufgabengeneratoren mit je 1000 Varianten, Auswahlaufgaben ohne Dubletten, Mengen, Baumdiagramme, eigene Versuchsreihe |
 | `tests/speicherung.test.js` | Fortschritt mit mehreren Tabs, Synchronisation, Zurücksetzen, Speicherfehler, alte Speicherstände, Eingabesicherheit, Lehrkraftansicht, Kontrollcodes |
+| `tests/rueckmeldung.test.js` | Begründung zu jeder Falschoption beim Üben, Rückmeldungen zu typischen Fehlern (Wahrscheinlichkeit, Anzahl, Menge) |
 | `tests/exit-ticket.test.js` | Bestehensgrenze, Check-in-Karte, Freischaltung, Wiederholung mit neuen Fragen |
 | `tests/abschluss.test.js` | 12 Aufgaben / 16 Punkte / ab 8 bestanden, feste Aufgabentypen je Position, Varianten, Punktvergabe, Auswertung |
 | `tests/mobil.test.js` | alle Stationen bei 320, 375, 390, 507, 768, 1024 und 1440 px ohne horizontales Scrollen (simulierte Breiten in Chromium, keine echten Geräte) |

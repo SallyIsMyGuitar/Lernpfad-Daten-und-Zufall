@@ -559,6 +559,8 @@ P(eine rote und eine blaue) = P(RB) + P(BR) = ${fr(2,3)} · ${fr(1,2)} + ${fr(1,
      kind 'set' : universe = Ω als Array, answer = Teilmenge. Leere Menge muss bewusst gewählt werden.
      kind 'mc'  : options = HTML-Texte, correct = Index (Standard 0), why[] (optional) = Begründung je Option,
                   keys[] (optional) = normalisierter Inhalt je Option (Tests prüfen damit: genau eine Option ist fachlich richtig).
+     fehler[] (optional, num/prob) = [{v, msg}]: typischer falscher Wert mit gezielter Rückmeldung beim Üben (siehe fehlerNote).
+     stufen:2 (optional, prob) = mehrstufig: Rückmeldungen zu Gegenereignis und „Chance“ entfallen, weil sie dort oft nicht passen.
      kind 'multi': parts = [Teilaufgaben wie oben, je mit pts]; Bewertung je Teil (Teilpunkte im Abschluss-Check).
    Zufall: nur über rand()/rint()/pick()/shuffle() (withSeed macht alles reproduzierbar).
    Fortschritt: nur über update(fn). Grafiken: SVG mit role="img" und aria-label (Textbeschreibung). */
@@ -620,6 +622,32 @@ function ansText(t){
   if(t.kind==='prob')return `${fmt(t.answer,3)} = ${pct(t.answer)}`;
   return nf(t.answer)+(t.unit?' '+t.unit:'');
 }
+/* Üben: typische Fehler gezielt benennen, ohne die Lösung zu verraten. Leerer Text = kein bekannter Fehler.
+   r = Ergebnis von ansWidget().read(). Aufgabenspezifische Fehler stehen in t.fehler. */
+function fehlerNote(t,r){
+  if(t.kind==='set'){
+    const fehlt=t.answer.some(x=>!r.sel.includes(x)),zuviel=r.sel.some(x=>!t.answer.includes(x));
+    if(r.sel.length+t.answer.length===t.universe.length&&!r.sel.some(x=>t.answer.includes(x)))
+      return t.setName===EB?`Du hast E angegeben. Gesucht ist das Gegenereignis ${EB}: alle Ergebnisse aus Ω, die nicht zu E gehören.`:`Du hast das Gegenereignis ${EB} angegeben. Gesucht sind die Ergebnisse, bei denen E eintritt.`;
+    if(fehlt&&zuviel)return 'Noch nicht. Es fehlt mindestens ein Ergebnis, und mindestens eins gehört nicht dazu. Prüfe jedes Ergebnis einzeln.';
+    return fehlt?'Alles, was du ausgewählt hast, stimmt. Es fehlt aber noch mindestens ein Ergebnis.':'Du hast alle passenden Ergebnisse gefunden. Mindestens eins gehört aber nicht dazu.';
+  }
+  if(t.kind==='num'){const f=(t.fehler||[]).find(f=>Math.abs(f.v-r.v)<EPS);return f?'Noch nicht. '+f.msg:'';}
+  if(t.kind!=='prob')return '';
+  const p=r.r,a=t.answer;
+  if(p.pc&&p.v>0&&Math.abs(p.v*100-a)<.005)return `Achte auf das Prozentzeichen: ${fmt(p.v*100,4)} ist nicht dasselbe wie ${fmt(p.v*100,4)} %.`;
+  // Liegt ein typischer Fehler dicht am richtigen Wert, ist er nur bei einem Bruch eindeutig. Sonst gilt der Hinweis zum Runden.
+  const ist=v=>probOk(p,v)&&(p.frac||Math.abs(v-a)>=.02);
+  const f=(t.fehler||[]).find(f=>ist(f.v));if(f)return 'Noch nicht. '+f.msg;
+  if(t.stufen!==2){
+    const rel=/relative Häufigkeit/.test(t.question);
+    if(ist(1-a))return rel?'Noch nicht. Das ist der Anteil aller übrigen Ergebnisse. Lies noch einmal genau, was gesucht ist.':'Noch nicht. Das ist die Wahrscheinlichkeit des Gegenereignisses. Lies noch einmal genau, was gesucht ist.';
+    if(a<.5-EPS&&ist(a/(1-a)))return rel?'Noch nicht. Hast du durch die Anzahl der übrigen Ergebnisse geteilt? Teile durch die Gesamtzahl.':'Noch nicht. Hast du günstige mit ungünstigen Ergebnissen verglichen? Das wäre die „Chance“. Für die Wahrscheinlichkeit teilst du durch die Anzahl <b>aller</b> Ergebnisse.';
+  }
+  return '';
+}
+// Typischer Fehler „alle Farben gleich wahrscheinlich“ (k Farben). Entfällt, wenn 1/k zugleich zum Gegenereignis passt.
+const gleichFehler=(k,neg,ans,msg)=>{const v=neg?1-1/k:1/k;return Math.abs(v-(1-ans))<EPS?[]:[{v,msg}];};
 function inQ(body,o,onOk,onBad){
   const w=ansWidget(o),fb=h('div',{class:'fb','aria-live':'polite'}),btn=h('button',{class:'btn',type:'button'},'Prüfen');
   let fin=false;
@@ -630,6 +658,7 @@ function inQ(body,o,onOk,onBad){
     else{fb.className='fb bad';let m=o.hint||'Noch nicht. Rechne noch einmal nach.';
       if(o.kind==='prob'){const near=probNear(r.r,o.answer);if(near)m=near;}
       if(o.kind==='set')m=o.hint||'Noch nicht. Prüfe jedes Ergebnis einzeln: Tritt das Ereignis dabei ein?';
+      if(o.diag)m=fehlerNote(o,r)||m;
       fb.innerHTML=m;fx(w.input||w.el,'shake');fx(fb,'in');onBad&&onBad();}
   };
   btn.addEventListener('click',check);
@@ -712,6 +741,7 @@ function gapText(body,parts,done,intro){
 /* ====== Übungs-Baustein mit 3 Niveaus ====== */
 const NIV_NAMES={leicht:'leicht',standard:'standard',plus:'plus'};
 function nivText(c){if(!c)return '';const p=Object.keys(NIV_NAMES).filter(k=>c[k]).map(k=>`${c[k]}× ${NIV_NAMES[k]}`);return p.join(', ');}
+const BAD_HINT='Lies die Aufgabe noch einmal genau. Ein Tipp kostet nichts.';
 function practice(body,n,gens,need,done){
   let niv='leicht',fin=false;
   const cnts={leicht:0,standard:0,plus:0,...((state.niv||{})[n]||{})};
@@ -743,8 +773,8 @@ function practice(body,n,gens,need,done){
       if(solved>=need&&!fin){fin=true;area.append(h('div',{class:'fb ok'},'🎉 Geschafft! Du kannst unten mit dem Exit-Ticket weitermachen oder weiter üben.'));done();}};
     const onBad=()=>{tries++;if(tries>=2||t.kind==='mc')solveBtn.style.display='';};
     q.append(h('div',{html:t.prompt||''}));
-    if(t.kind==='mc')mc(q,{q:t.question,options:t.options,correct:t.correct,hint:t.badHint},onOk,onBad);
-    else inQ(q,{...t,q:t.question,hint:t.badHint},onOk,onBad);
+    if(t.kind==='mc')mc(q,{q:t.question,options:t.options,correct:t.correct,why:t.why,hint:BAD_HINT},onOk,onBad);
+    else inQ(q,{...t,q:t.question,diag:true,hint:t.kind==='set'?null:'Noch nicht. '+BAD_HINT},onOk,onBad);
     act.append(hintBtn,solveBtn,nxt);
     if(focus){const f=q.querySelector('.qt');if(f)f.focus();} // Fokus auf die neue Aufgabe
   }
@@ -924,7 +954,7 @@ function s1standard(){
     do{k=freqK(n,c.p);}while((k*1000)%n!==0&&++z<200); // Prozentwert mit höchstens einer Nachkommastelle, Anzahl passend zum Gerät
     if((k*1000)%n!==0)k=2*Math.round(k/2);
     const pc=k*100/n;
-    return {kind:'num',answer:k,tol:.001,question:`${c.t} Die relative Häufigkeit für ${c.e} beträgt ${fmt(pc,1)} %. Wie oft ist ${c.e} eingetreten?`,
+    return {kind:'num',answer:k,tol:.001,fehler:[{v:n-k,msg:'Das ist die Anzahl aller übrigen Durchführungen.'}],question:`${c.t} Die relative Häufigkeit für ${c.e} beträgt ${fmt(pc,1)} %. Wie oft ist ${c.e} eingetreten?`,
       hints:['absolute Häufigkeit = relative Häufigkeit · Anzahl der Durchführungen',`${fmt(pc,1)} % = ${fmt(pc/100,3)}`],
       solution:`<div>absolute Häufigkeit = ${fmt(pc/100,3)} · ${n} = <b>${k}</b></div>`};
   }
@@ -1162,25 +1192,31 @@ function s2standard(){
   const opts=ns.map((n,i)=>`nach ${n} Würfen: ${fmt(vals[i],3)}`);
   return {kind:'mc',prompt:`<table class="t"><tr><th>Anzahl der Würfe</th>${ns.map(n=>`<th>${n}</th>`).join('')}</tr><tr><td>relative Häufigkeit „${d.e}“</td>${vals.map(v=>`<td>${fmt(v,3)}</td>`).join('')}</tr></table>`,
     question:`Ein ${d.g} wird immer weiter geworfen. Welcher Wert ist vermutlich der zuverlässigste Schätzwert für P(${d.e})?`,options:[opts[3],opts[0],opts[1],opts[2]],correct:0,
+    why:['','Nach 10 Würfen schwankt die relative Häufigkeit noch sehr stark.','Es gibt in der Tabelle eine längere Versuchsreihe.','Es gibt in der Tabelle eine längere Versuchsreihe.'],
     hints:['Bei einer längeren Versuchsreihe ist der Schätzwert im Allgemeinen zuverlässiger.'],solution:`<div>Die längste Versuchsreihe (1000 Würfe) liefert im Allgemeinen den zuverlässigsten Schätzwert: <b>P(${d.e}) ≈ ${fmt(vals[3],3)}</b>.</div><div class="muted">Eine Garantie ist das nicht: Auch nach vielen Würfen sind zufällige Abweichungen möglich, sie sind aber meist kleiner.</div>`};
 }
 const S2PLUSMC=[
   ()=>{const k=rint(4,7);return {question:`Eine Münze zeigte ${k}-mal hintereinander „Zahl“. Was gilt für den nächsten Wurf?`,options:['„Wappen“ und „Zahl“ sind weiterhin gleich wahrscheinlich.','„Wappen“ ist jetzt wahrscheinlicher, weil es „dran“ ist.','„Zahl“ ist jetzt wahrscheinlicher, weil sie gerade „läuft“.','„Wappen“ kommt jetzt sicher.'],
+    why:['','Die Münze hat kein Gedächtnis. Kein Ergebnis ist „dran“.','Die Münze hat kein Gedächtnis. Es gibt keine „Glückssträhne“.','Sicher ist hier nichts: Auch „Zahl“ kann wieder fallen.'],
     solution:'<div>Die Münze hat kein Gedächtnis. Jeder Wurf ist unabhängig: P(Wappen) = P(Zahl) = ½.</div><div>Das Gesetz der großen Zahlen gilt für <b>sehr viele</b> Würfe, es „gleicht“ nicht einzelne Würfe aus.</div>'};},
   ()=>{const k=pick([3,4,8,9]);return {question:`Paul wirft einen Kronkorken 10-mal. Er landet ${k}-mal in Rückenlage. Paul sagt: „Die Wahrscheinlichkeit für die Rückenlage beträgt genau ${k*10} %.“ Was sagst du dazu?`,options:['10 Würfe sind zu wenige. Das ist nur ein grober Schätzwert.','Das stimmt, denn er hat es ausprobiert.','Das stimmt nicht, beim Kronkorken ist es immer 50 %.','Man kann bei einem Kronkorken gar keine Wahrscheinlichkeit angeben.'],
+    why:['','Würde Paul bei weiteren 10 Würfen sicher wieder denselben Wert bekommen?','Ein Kronkorken ist unregelmäßig. Zwei Lagen heißt nicht 50 % für jede.','Doch: Mit einer langen Versuchsreihe bekommt man einen guten Schätzwert.'],
     solution:'<div>Bei kurzen Versuchsreihen schwankt die relative Häufigkeit stark. Bei einer großen Anzahl von Würfen ist sie im Allgemeinen ein zuverlässigerer Schätzwert, aber kein genauer Wert.</div>'};},
   ()=>{const k=pick([150,170,180]);return {question:`Bei 1000 Würfen mit einem Spielwürfel erwartet man etwa ${fr(1,6)} · 1000 ≈ 167 Sechsen. Welche Aussage stimmt?`,options:[`Es können auch ${k} oder ${334-k} Sechsen sein. Genau 167 sind nicht sicher.`,'Es kommen sicher genau 167 Sechsen.','Bei 1000 Würfen kann man gar nichts erwarten.','Es kommen sicher mindestens 167 Sechsen.'],
+    why:['','Die erwartete Anzahl ist ein Richtwert, keine Garantie.','Doch: Mit der Wahrscheinlichkeit kann man einen Richtwert berechnen.','Es können auch weniger sein. Die Anzahl schwankt um den Richtwert.'],
     solution:'<div>Die erwartete Anzahl ist ein Richtwert. Das tatsächliche Ergebnis schwankt um diesen Wert. Genau 167 Sechsen sind nicht sicher.</div>'};},
   ()=>({question:'Lena sagt: „10 Versuche liefern einen genaueren Schätzwert als 1000 Versuche.“ Was stimmt?',options:['Falsch: Mehr Versuche liefern in der Regel einen besseren Schätzwert.','Richtig: Bei wenigen Versuchen kann man genauer zählen.','Richtig: Die Anzahl der Versuche spielt keine Rolle.','Falsch: Man braucht immer genau 100 Versuche.'],
+    why:['','Es geht nicht um das Zählen, sondern um die zufälligen Schwankungen.','Vergleiche, wie stark die Werte nach 10 und nach 1000 Versuchen schwanken.','Eine feste Anzahl gibt es nicht. Überlege, was sich bei mehr Versuchen ändert.'],
     solution:'<div>Bei 10 Versuchen schwankt die relative Häufigkeit stark. Bei 1000 Versuchen liegt sie in der Regel viel näher an der Wahrscheinlichkeit.</div>'}),
   ()=>{const fake=pick([24.8,9.1,28.3,5.7]),ok1=pick([16.2,16.9,17.3]),ok2=pick([15.8,16.5,17.1]),ok3=pick([16.0,16.7,17.6]);
     return {question:'Vier Würfel wurden je 3000-mal geworfen. Notiert wurde die relative Häufigkeit der Sechs. Welcher Würfel ist vermutlich <b>nicht</b> fair?',options:[`Würfel D: ${fmt(fake,1)} %`,`Würfel A: ${fmt(ok1,1)} %`,`Würfel B: ${fmt(ok2,1)} %`,`Würfel C: ${fmt(ok3,1)} %`],
+    why:['',...Array(3).fill(`Bei einem fairen Würfel erwartet man etwa ${fr(1,6)} ≈ 16,7 %. Dieser Wert liegt nahe daran.`)],
     solution:`<div>Bei einem fairen Würfel ist P(6) = ${fr(1,6)} ≈ 16,7 %. Nach 3000 Würfen sollte die relative Häufigkeit nahe bei 16,7 % liegen. ${fmt(fake,1)} % weicht zu stark ab.</div>`};}
 ];
 function s2plus(){
   if(rand()<.5){const t=pick(S2PLUSMC)();return {kind:'mc',...t,correct:0,hints:['Denke an das Gesetz der großen Zahlen: Es gilt für sehr viele Durchführungen.']};}
   const d=pick(S2DEV),n1=pick([100,200]),n2=pick([300,400,600]),k1=Math.round(n1*(d.p+(rand()-.5)*.08)),k2=Math.round(n2*(d.p+(rand()-.5)*.04));
-  return {kind:'prob',answer:(k1+k2)/(n1+n2),ansText:probChain(k1+k2,n1+n2),question:`Zwei Gruppen werfen einen ${d.g}. Gruppe A: ${n1} Würfe, davon ${k1}-mal „${d.e}“. Gruppe B: ${n2} Würfe, davon ${k2}-mal „${d.e}“. Fasse beide Versuchsreihen zusammen und gib einen Schätzwert für P(${d.e}) an.`,
+  return {kind:'prob',answer:(k1+k2)/(n1+n2),fehler:[{v:k1/n1,msg:'Das ist nur der Wert von Gruppe A. Nimm beide Versuchsreihen zusammen.'},{v:k2/n2,msg:'Das ist nur der Wert von Gruppe B. Nimm beide Versuchsreihen zusammen.'},{v:(k1/n1+k2/n2)/2,msg:'Du hast den Mittelwert der beiden Anteile gebildet. Die Gruppen haben aber verschieden oft geworfen. Addiere zuerst Treffer und Würfe.'}],ansText:probChain(k1+k2,n1+n2),question:`Zwei Gruppen werfen einen ${d.g}. Gruppe A: ${n1} Würfe, davon ${k1}-mal „${d.e}“. Gruppe B: ${n2} Würfe, davon ${k2}-mal „${d.e}“. Fasse beide Versuchsreihen zusammen und gib einen Schätzwert für P(${d.e}) an.`,
     hints:['Zusammenfassen heißt: Würfe addieren und Treffer addieren.',`(${k1} + ${k2}) : (${n1} + ${n2})`],
     solution:`<div>Treffer: ${k1} + ${k2} = ${k1+k2}; Würfe: ${n1} + ${n2} = ${n1+n2}</div><div>P(${d.e}) ≈ ${probChain(k1+k2,n1+n2)}</div><div class="muted">Die zusammengefasste Versuchsreihe ist länger. Bei mehr Versuchen ist der Schätzwert im Allgemeinen zuverlässiger. Auch dann sind zufällige Abweichungen möglich.</div>`};
 }
@@ -1189,38 +1225,41 @@ function s2plus(){
 const S3CTX=[
   ()=>({t:'Eine Münze wird geworfen.',O:['Wappen','Zahl'],wrong:[['Wappen'],['Wappen','Zahl','Kante'],['1','2']]}),
   ()=>({t:'Ein Spielwürfel wird geworfen.',O:range(1,6),wrong:[range(1,5),range(0,6),[2,4,6]]}),
-  ()=>{const u=urnGen(3);return {t:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel und notiert ihre Farbe.`,O:u.map(x=>x[0]),wrong:[u.slice(0,2).map(x=>x[0]),[...u.map(x=>x[0]),pick(URNCOL.filter(c=>!u.some(x=>x[0]===c)))],u.map(x=>String(x[1]))],pic:urnSvg(u)};},
-  ()=>({t:'Der Wettkönig-Würfel hat 20 gleich große Flächen: 7 rot, 5 grün, 5 gelb, 3 blau. Er wird geworfen, notiert wird die Farbe.',O:['rot','grün','gelb','blau'],wrong:[['rot','grün','gelb'],['rot','grün','gelb','blau','lila'],['7','5','3']],pic:wkSvg(260)}),
+  ()=>{const u=urnGen(3);return {t:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel und notiert ihre Farbe.`,O:u.map(x=>x[0]),stk:u.reduce((a,x)=>a+x[1],0),wrong:[u.slice(0,2).map(x=>x[0]),[...u.map(x=>x[0]),pick(URNCOL.filter(c=>!u.some(x=>x[0]===c)))],u.map(x=>String(x[1]))],pic:urnSvg(u)};},
+  ()=>({t:'Der Wettkönig-Würfel hat 20 gleich große Flächen: 7 rot, 5 grün, 5 gelb, 3 blau. Er wird geworfen, notiert wird die Farbe.',O:['rot','grün','gelb','blau'],stk:20,wrong:[['rot','grün','gelb'],['rot','grün','gelb','blau','lila'],['7','5','3']],pic:wkSvg(260)}),
   ()=>({t:'Aus einer großen Tüte Gummibärchen wird blind ein Bärchen gezogen. Notiert wird die Farbe (DR = dunkelrot, R = rot, O = orange, Gr = grün, G = gelb, W = weiß).',O:GB.slice(),wrong:[GB.slice(0,5),[...GB,'B'],['R','G','Gr']]}),
   ()=>({t:'Im Säckchen liegen vier Kugeln: rot (R), blau (B), schwarz (S) und gelb (G). Man zieht blind eine Kugel und notiert die Farbe.',O:SACK.slice(),wrong:[['R','B','S'],['R','B','S','G','W'],['(R|B)','(R|S)','(R|G)']],pic:sackSvg()}),
   ()=>{const a=rint(1,3),b=rint(8,12);return {t:`Aus Karten mit den Zahlen ${a} bis ${b} wird blind eine gezogen und die Zahl notiert.`,O:range(a,b),wrong:[range(a+1,b),a>1?range(1,b):range(0,b),range(a,b-1)]};}
 ];
+const omegaWhy=(O,x)=>{const o=O.map(String),y=x.map(String),fehlt=o.some(e=>!y.includes(e)),zuviel=y.some(e=>!o.includes(e));
+  return fehlt&&zuviel?'Achte darauf, was notiert wird. Passen die Elemente dieser Menge dazu?':fehlt?'Hier fehlt mindestens ein mögliches Ergebnis.':'Hier steht mindestens ein Ergebnis, das gar nicht vorkommen kann.';};
 function s3leicht(){
   const c=pick(S3CTX)(),opts=[c.O,...c.wrong].map(x=>`Ω = ${setS(x)}`);
-  return {kind:'mc',prompt:c.pic||'',question:`${c.t} Welcher Ergebnisraum ist richtig?`,options:opts,correct:0,keys:[c.O,...c.wrong].map(x=>setS([...new Set(x.map(String))].sort())),
+  return {kind:'mc',prompt:c.pic||'',question:`${c.t} Welcher Ergebnisraum ist richtig?`,options:opts,correct:0,why:['',...c.wrong.map(x=>omegaWhy(c.O,x))],keys:[c.O,...c.wrong].map(x=>setS([...new Set(x.map(String))].sort())),
     hints:['Der Ergebnisraum enthält <b>alle</b> möglichen Ergebnisse – jedes genau einmal.','Gibt es ein Ergebnis, das fehlt oder gar nicht möglich ist?'],
     solution:`<div><b>Ω = ${setS(c.O)}</b></div><div>Das sind alle möglichen Ergebnisse, jedes genau einmal.</div>`};
 }
 function s3standard(v){ // v: 0 = Anzahl der Ergebnisse eines Kontexts, 1 = zwei Geräte, 2 = Karten a bis b
   const r=v==null?rand():[.1,.5,.9][v];
-  if(r<.35){const c=pick(S3CTX.slice(2))();return {kind:'num',answer:c.O.length,prompt:c.pic||'',question:`${c.t} Wie viele Ergebnisse enthält der Ergebnisraum Ω?`,hints:['Schreibe Ω zuerst auf. Jedes Ergebnis zählt nur einmal.'],solution:`<div>Ω = ${setS(c.O)}</div><div>Ω enthält <b>${c.O.length}</b> Ergebnisse.</div>`};}
+  if(r<.35){const c=pick(S3CTX.slice(2))();return {kind:'num',answer:c.O.length,fehler:c.stk?[{v:c.stk,msg:'So viele Kugeln bzw. Flächen gibt es. Notiert wird aber nur die Farbe, und jede Farbe zählt in Ω nur einmal.'}]:[],prompt:c.pic||'',question:`${c.t} Wie viele Ergebnisse enthält der Ergebnisraum Ω?`,hints:['Schreibe Ω zuerst auf. Jedes Ergebnis zählt nur einmal.'],solution:`<div>Ω = ${setS(c.O)}</div><div>Ω enthält <b>${c.O.length}</b> Ergebnisse.</div>`};}
   if(r<.7){const k=pick([1,2,3,4]);
     if(k>=3){const mitZ=k===4,O=sackPaare(mitZ);
-      return {kind:'num',answer:O.length,prompt:sackSvg(),question:`Im Säckchen liegen vier Kugeln: rot (R), blau (B), schwarz (S), gelb (G). Man zieht zweimal, <b>${mitZ?'mit':'ohne'} Zurücklegen</b>, und notiert beide Farben, z. B. (R|B). Wie viele Ergebnisse enthält Ω?`,
+      return {kind:'num',answer:O.length,fehler:[mitZ?{v:12,msg:'So wäre es <b>ohne</b> Zurücklegen. Hier kommt die erste Kugel zurück in das Säckchen.'}:{v:16,msg:'So wäre es <b>mit</b> Zurücklegen. Hier bleibt die erste Kugel draußen.'},
+        {v:mitZ?8:7,msg:'Nicht addieren: Zu jeder ersten Kugel gehören mehrere Möglichkeiten für die zweite Kugel.'},{v:mitZ?10:6,msg:'Die Reihenfolge zählt: (R|B) und (B|R) sind verschiedene Ergebnisse.'}],prompt:sackSvg(),question:`Im Säckchen liegen vier Kugeln: rot (R), blau (B), schwarz (S), gelb (G). Man zieht zweimal, <b>${mitZ?'mit':'ohne'} Zurücklegen</b>, und notiert beide Farben, z. B. (R|B). Wie viele Ergebnisse enthält Ω?`,
         hints:['Für die erste Kugel gibt es 4 Möglichkeiten.',mitZ?'Die erste Kugel kommt zurück: Für die zweite gibt es wieder 4 Möglichkeiten.':'Die erste Kugel fehlt: Für die zweite gibt es nur noch 3 Möglichkeiten.'],
         solution:`<div>Ω = ${setS(O)}</div><div>Ω enthält <b>${O.length}</b> Ergebnisse (${mitZ?'4 · 4 = 16':'4 · 3 = 12'}).</div>`};}
     const O=k===1?['KK','KZ','ZK','ZZ']:['K1','K2','K3','K4','K5','K6','Z1','Z2','Z3','Z4','Z5','Z6'];
-    return {kind:'num',answer:O.length,question:k===1?'Eine Münze (K = Kopf, Z = Zahl) wird zweimal geworfen. Notiert werden beide Seiten in der Reihenfolge der Würfe. Wie viele Ergebnisse enthält Ω?':'Eine Münze und ein Spielwürfel werden gleichzeitig geworfen (z. B. Ergebnis „K3“ = Kopf und Augenzahl 3). Wie viele Ergebnisse enthält Ω?',
+    return {kind:'num',answer:O.length,fehler:k===1?[{v:3,msg:'Die Reihenfolge zählt: KZ und ZK sind verschiedene Ergebnisse.'},{v:2,msg:'Das gilt für einen einzelnen Wurf. Hier werden beide Würfe notiert.'}]:[{v:8,msg:'Nicht addieren: Zu jeder Münzseite gehören alle Augenzahlen.'}],question:k===1?'Eine Münze (K = Kopf, Z = Zahl) wird zweimal geworfen. Notiert werden beide Seiten in der Reihenfolge der Würfe. Wie viele Ergebnisse enthält Ω?':'Eine Münze und ein Spielwürfel werden gleichzeitig geworfen (z. B. Ergebnis „K3“ = Kopf und Augenzahl 3). Wie viele Ergebnisse enthält Ω?',
       hints:['Kombiniere jedes Ergebnis des ersten Schritts mit jedem Ergebnis des zweiten.',k===1?'Für jede der 2 Seiten beim ersten Wurf gibt es 2 Seiten beim zweiten Wurf.':'Für jede der 2 Münzseiten gibt es 6 Augenzahlen.'],
       solution:`<div>Ω = ${setS(O)}</div><div>Ω enthält <b>${O.length}</b> Ergebnisse${k===1?' (2 · 2 = 4)':' (2 · 6 = 12)'}.</div>`};}
-  const a=rint(1,4),b=a+rint(6,12);return {kind:'num',answer:b-a+1,question:`Aus Karten mit den Zahlen ${a} bis ${b} wird eine gezogen. Wie viele Ergebnisse enthält Ω?`,hints:['Zähle vorsichtig: Die erste und die letzte Zahl gehören dazu.',`${b} − ${a} + 1`],solution:`<div>Ω = {${a}; ${a+1}; …; ${b}}</div><div>Anzahl: ${b} − ${a} + 1 = <b>${b-a+1}</b></div>`};
+  const a=rint(1,4),b=a+rint(6,12);return {kind:'num',answer:b-a+1,fehler:[{v:b-a,msg:'Die erste und die letzte Zahl gehören beide dazu.'},{v:b,msg:`Die Karten beginnen erst bei ${a}.`}].filter(f=>f.v!==b-a+1),question:`Aus Karten mit den Zahlen ${a} bis ${b} wird eine gezogen. Wie viele Ergebnisse enthält Ω?`,hints:['Zähle vorsichtig: Die erste und die letzte Zahl gehören dazu.',`${b} − ${a} + 1`],solution:`<div>Ω = {${a}; ${a+1}; …; ${b}}</div><div>Anzahl: ${b} − ${a} + 1 = <b>${b-a+1}</b></div>`};
 }
 function s3plus(){
   const A=shuffle([1,2,3,4,5]).slice(0,rint(2,3)).sort((x,y)=>x-y),B=shuffle([1,2,3,4,5,6]).slice(0,3).sort((x,y)=>x-y),op=pick(['add','mul']);
   const f=(x,y)=>op==='add'?x+y:x*y,sym=op==='add'?'+':'·',O=[...new Set(A.flatMap(x=>B.map(y=>f(x,y))))].sort((x,y)=>x-y);
   const tb=`<table class="t"><tr><th>${sym}</th>${B.map(y=>`<th>${y}</th>`).join('')}</tr>${A.map(x=>`<tr><th>${x}</th>${B.map(y=>`<td>${f(x,y)}</td>`).join('')}</tr>`).join('')}</table>`;
   const cols=['#fde68a','#bfdbfe','#bbf7d0','#fecaca','#e9d5ff','#fed7aa'];
-  return {kind:'num',answer:O.length,prompt:`<div style="display:flex;flex-wrap:wrap;justify-content:center">${wheelSvg(A.map((l,i)=>({c:cols[i],deg:360/A.length,lab:String(l)})),{w:170})}${wheelSvg(B.map((l,i)=>({c:cols[i+2],deg:360/B.length,lab:String(l)})),{w:170})}</div>`,
+  return {kind:'num',answer:O.length,fehler:[{v:A.length*B.length,msg:'So viele Felder hat die Tabelle. Gleiche Ergebnisse zählen in Ω aber nur einmal.'},{v:A.length+B.length,msg:'Jede Zahl des ersten Rads wird mit jeder Zahl des zweiten Rads kombiniert. Lege eine Tabelle an.'}],prompt:`<div style="display:flex;flex-wrap:wrap;justify-content:center">${wheelSvg(A.map((l,i)=>({c:cols[i],deg:360/A.length,lab:String(l)})),{w:170})}${wheelSvg(B.map((l,i)=>({c:cols[i+2],deg:360/B.length,lab:String(l)})),{w:170})}</div>`,
     question:`Die beiden Glücksräder werden gedreht. Die beiden Zahlen werden ${op==='add'?'addiert':'multipliziert'}; das Ergebnis ist ${op==='add'?'die Summe':'das Produkt'}. Wie viele Ergebnisse enthält der Ergebnisraum Ω?`,
     hints:['Lege eine Tabelle an: Zeilen = Zahlen des ersten Rads, Spalten = Zahlen des zweiten Rads.','Gleiche Ergebnisse zählen in Ω nur einmal.'],
     solution:`${tb}<div>Ω = ${setS(O)}</div><div>Ω enthält <b>${O.length}</b> Ergebnisse.</div>`};
@@ -1255,9 +1294,12 @@ function s4plus(){
     const seen=[setS(relSet(v.ok))],wr=[];
     const kand=[...v.w,...['größer als','kleiner als','höchstens','mindestens'].flatMap(r=>[k-1,k,k+1,k+2].map(j=>`${r} ${j}`))];
     for(const x of kand){if(wr.length>=3)break;const key=setS(relSet(x));if(!seen.includes(key)){seen.push(key);wr.push(x);}}
-    return {kind:'mc',question:`${c.desc}<br>E: „Die ${c.noun} ist ${v.t}.“ Welche Aussage beschreibt das Gegenereignis ${EB}?`,options:[v.ok,...wr].map(x=>`${EB}: „Die ${c.noun} ist ${x}.“`),correct:0,keys:seen,
+    const EM=relSet(v.t),wieso=x=>{const m=relSet(x);return m.some(u=>EM.includes(u))?`Mindestens ein Ergebnis gehört zu E und zu dieser Aussage. E und ${EB} dürfen kein gemeinsames Ergebnis haben.`:`Mindestens ein Ergebnis aus Ω gehört weder zu E noch zu dieser Aussage. ${EB} muss alle übrigen Ergebnisse enthalten.`;};
+    return {kind:'mc',why:['',...wr.map(wieso)],question:`${c.desc}<br>E: „Die ${c.noun} ist ${v.t}.“ Welche Aussage beschreibt das Gegenereignis ${EB}?`,options:[v.ok,...wr].map(x=>`${EB}: „Die ${c.noun} ist ${x}.“`),correct:0,keys:seen,
       hints:['Schreibe E und Ω als Mengen auf. Welche Zahlen bleiben für das Gegenereignis übrig?'],
       solution:`<div>E = ${setS(c.U.filter(x=>({'größer':x>k,'mindestens':x>=k,'höchstens':x<=k,'kleiner':x<k})[v.t.split(' ')[0]]))}</div><div>${EB}: „Die ${c.noun} ist <b>${v.ok}</b>.“</div>`};}
+  // Begründung je Falschoption bei „Art von Ereignis“
+  const artWhy=o=>o.startsWith('unm')?'Es gibt mindestens ein Ergebnis, bei dem E eintritt.':o.startsWith('sich')?'Es gibt mindestens ein Ergebnis, bei dem E nicht eintritt.':'Zähle nach, bei wie vielen Ergebnissen aus Ω das Ereignis E eintritt.';
   if(r<.55){const x=pick([
       {t:'Die zweite Kugel ist grün.',ok:'unmögliches Ereignis: E = { }'},
       {t:'Beide Kugeln haben dieselbe Farbe.',ok:'unmögliches Ereignis: E = { }'},
@@ -1266,14 +1308,14 @@ function s4plus(){
       {t:'Erst blau, dann schwarz.',ok:'Elementarereignis: E = {(B|S)}'}]);
     const alle=['unmögliches Ereignis: E = { }','sicheres Ereignis: E = Ω',x.ok.startsWith('Elem')?x.ok:'Elementarereignis: E enthält genau ein Ergebnis.','E enthält genau die Hälfte der Ergebnisse.'];
     const opts=[x.ok,...alle.filter(o=>o!==x.ok)].slice(0,4);
-    return {kind:'mc',prompt:sackSvg(),question:`${SACKTXT}<br>E: „${x.t}“ Welche Art von Ereignis ist das?`,options:opts,correct:0,
+    return {kind:'mc',prompt:sackSvg(),question:`${SACKTXT}<br>E: „${x.t}“ Welche Art von Ereignis ist das?`,options:opts,correct:0,why:['',...opts.slice(1).map(artWhy)],
       hints:['Wie viele der 12 Paare gehören zu E: keins, alle oder genau eins?'],solution:`<div><b>${x.ok}</b></div>`};}
   if(r<.7){const x=pick([
       {t:`Die ${c.noun} ist größer als ${c.U.length}.`,ok:'unmögliches Ereignis: E = { }'},
       {t:`Die ${c.noun} ist kleiner als ${c.U.length+1}.`,ok:'sicheres Ereignis: E = Ω'},
       {t:`Die ${c.noun} ist eine natürliche Zahl zwischen 0 und ${c.U.length+1}.`,ok:'sicheres Ereignis: E = Ω'},
       {t:`Die ${c.noun} ist negativ.`,ok:'unmögliches Ereignis: E = { }'}]);
-    return {kind:'mc',question:`${c.desc} Ω = ${setS(c.U)}<br>E: „${x.t}“ Was gilt?`,options:[x.ok,x.ok.startsWith('unm')?'sicheres Ereignis: E = Ω':'unmögliches Ereignis: E = { }','E enthält genau ein Ergebnis.','E enthält genau die Hälfte der Ergebnisse.'],correct:0,
+    return {kind:'mc',question:`${c.desc} Ω = ${setS(c.U)}<br>E: „${x.t}“ Was gilt?`,options:[x.ok,x.ok.startsWith('unm')?'sicheres Ereignis: E = Ω':'unmögliches Ereignis: E = { }','E enthält genau ein Ergebnis.','E enthält genau die Hälfte der Ergebnisse.'],correct:0,why:['',artWhy(x.ok.startsWith('unm')?'sicher':'unmöglich'),artWhy(''),artWhy('')],
       hints:['Prüfe für jedes Ergebnis aus Ω, ob E eintritt.'],solution:`<div>${x.ok.startsWith('unm')?'Kein Ergebnis aus Ω erfüllt die Bedingung.':'Jedes Ergebnis aus Ω erfüllt die Bedingung.'}</div><div><b>${x.ok}</b></div>`};}
   const B=BIGCTX,p=pick(preds(B).filter(q=>/Primzahl|Teiler|teilbar|Quadratzahl/.test(q.t))),E=B.U.filter(p.f);
   return {kind:'set',universe:B.U,answer:E,setName:'E',question:`${B.desc}<br>E: „${p.t}“ Gib E als Menge an.`,hints:[predHint(p)],solution:`<div>E = <b>${setS(E)}</b></div>`};
@@ -1290,13 +1332,13 @@ function s5leicht(v){ // v: 0 = Spielwürfel, 1 = Lostrommel
 }
 function s5standard(v){ // v: 0 = Urne P(Farbe), 1 = Urne P(nicht Farbe), 2 = Zahlenkarten; ohne v auch Wettkönig-Würfel
   if(v==null&&rand()<.25){const i=rint(0,3),neg=rand()<.5,k=WK.n[i],c=WK.farbe[i];
-    return {kind:'prob',answer:neg?1-k/20:k/20,ansText:neg?probChain(20-k,20):probChain(k,20),prompt:wkSvg(260),question:`Der Wettkönig-Würfel wird geworfen. Berechne die Wahrscheinlichkeit, dass ${neg?`<b>nicht</b> ${c} (${WK.tier[i]})`:`${c} (${WK.tier[i]})`} fällt.`,
+    return {kind:'prob',answer:neg?1-k/20:k/20,fehler:gleichFehler(4,neg,neg?1-k/20:k/20,'Die vier Farben sind nicht gleich wahrscheinlich. Zähle die Flächen jeder Farbe.'),ansText:neg?probChain(20-k,20):probChain(k,20),prompt:wkSvg(260),question:`Der Wettkönig-Würfel wird geworfen. Berechne die Wahrscheinlichkeit, dass ${neg?`<b>nicht</b> ${c} (${WK.tier[i]})`:`${c} (${WK.tier[i]})`} fällt.`,
       hints:['Die 20 Flächen sind gleich wahrscheinlich. Zähle die Flächen.',neg?`P(nicht ${c}) = 1 − P(${c})`:`P(${c}) = Anzahl der ${adj(c)}n Flächen : 20`],
       solution:`<div>P(${c}) = ${fr(k,20)}</div>${neg?`<div>P(nicht ${c}) = 1 − ${fr(k,20)} = ${probChain(20-k,20)}</div>`:`<div>P(${c}) = ${probChain(k,20)}</div>`}`};}
   const r=v==null?rand():v<2?.1:.8;
   if(r<.4){const u=urnGen(pick([2,3])),N=u.reduce((s,x)=>s+x[1],0),i=rint(0,u.length-1),[c,k]=u[i],neg=v==null?rand()<.5:v===1;
-    if(!neg)return {kind:'prob',answer:k/N,ansText:probChain(k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne P(${c}).`,hints:['Zähle alle Kugeln.',`günstig: ${adj(c)} Kugeln`],solution:`<div>Anzahl aller Kugeln: ${u.map(x=>x[1]).join(' + ')} = ${N}</div><div>P(${c}) = ${probChain(k,N)}</div>`};
-    return {kind:'prob',k,N,farbe:c,answer:1-k/N,ansText:probChain(N-k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne die Wahrscheinlichkeit, dass die Kugel <b>nicht</b> ${c} ist.`,hints:['Das ist das Gegenereignis von „'+c+'“.',`P(${EB}) = 1 − P(E)`],solution:`<div>P(${c}) = ${fr(k,N)}</div><div>P(nicht ${c}) = 1 − ${fr(k,N)} = ${probChain(N-k,N)}</div>`};}
+    if(!neg)return {kind:'prob',answer:k/N,fehler:gleichFehler(u.length,false,k/N,'Die Farben sind nicht gleich wahrscheinlich, die einzelnen Kugeln schon. Zähle die Kugeln.'),ansText:probChain(k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne P(${c}).`,hints:['Zähle alle Kugeln.',`günstig: ${adj(c)} Kugeln`],solution:`<div>Anzahl aller Kugeln: ${u.map(x=>x[1]).join(' + ')} = ${N}</div><div>P(${c}) = ${probChain(k,N)}</div>`};
+    return {kind:'prob',k,N,farbe:c,answer:1-k/N,fehler:gleichFehler(u.length,true,1-k/N,'Die Farben sind nicht gleich wahrscheinlich, die einzelnen Kugeln schon. Zähle die Kugeln.'),ansText:probChain(N-k,N),prompt:urnSvg(u),question:`In einer Urne liegen ${urnText(u)}. Man zieht blind eine Kugel. Berechne die Wahrscheinlichkeit, dass die Kugel <b>nicht</b> ${c} ist.`,hints:['Das ist das Gegenereignis von „'+c+'“.',`P(${EB}) = 1 − P(E)`],solution:`<div>P(${c}) = ${fr(k,N)}</div><div>P(nicht ${c}) = 1 − ${fr(k,N)} = ${probChain(N-k,N)}</div>`};}
   const c=r<.7?BIGCTX:pick(NUMCTX.slice(2)),p=pick(preds(c)),E=c.U.filter(p.f),N=c.U.length,neg=rand()<.35;
   if(neg)return {kind:'prob',answer:1-E.length/N,ansText:probChain(N-E.length,N),question:`${c.desc} E: „${p.t}“ Berechne P(${EB}).`,hints:[`Bestimme zuerst E = … und P(E). ${predHint(p)}`,`P(${EB}) = 1 − P(E)`],
     solution:`<div>E = ${setS(E)}, P(E) = ${fr(E.length,N)}</div><div>P(${EB}) = 1 − ${fr(E.length,N)} = ${probChain(N-E.length,N)}</div>`};
@@ -1305,23 +1347,31 @@ function s5standard(v){ // v: 0 = Urne P(Farbe), 1 = Urne P(nicht Farbe), 2 = Za
 }
 function t5chance(){
   const a=rint(1,4),b=rint(a+1,9);
-  if(rand()<.5)return {kind:'mc',question:`„Die Chance auf einen Gewinn steht ${a} zu ${b}.“ Gemeint ist: ${a} günstige zu ${b} ungünstigen Ergebnissen, alle gleich wahrscheinlich. Wie groß ist die Gewinnwahrscheinlichkeit?`,
-    options:[fracText(a,a+b),fracText(a,b),fracText(b,a+b),fracText(1,b),fracText(a,a+b+1),fracText(a+1,a+b)].filter((x,i,s)=>s.indexOf(x)===i).slice(0,4),correct:0,hints:[`Wie viele Ergebnisse gibt es insgesamt? ${a} + ${b}`],
-    solution:`<div>Insgesamt ${a} + ${b} = ${a+b} gleich wahrscheinliche Ergebnisse, davon ${a} günstig.</div><div>P(Gewinn) = ${fr(a,a+b)}${red(a,a+b)[0]!==a?' = '+fracText(a,a+b):''}</div>`};
+  if(rand()<.5){
+    const opt=[[fracText(a,a+b),''],[fracText(a,b),'Hier wird durch die ungünstigen Ergebnisse geteilt. Für die Wahrscheinlichkeit teilst du durch die Anzahl <b>aller</b> Ergebnisse.'],[fracText(b,a+b),'Das ist die Wahrscheinlichkeit für „kein Gewinn“.'],
+      [fracText(1,b),'Zähle zuerst alle Ergebnisse: günstige und ungünstige zusammen.'],[fracText(a,a+b+1),'Zähle noch einmal, wie viele Ergebnisse es insgesamt gibt.'],[fracText(a+1,a+b),'Zähle noch einmal, wie viele Ergebnisse günstig sind.']]
+      .filter((x,i,s)=>s.findIndex(y=>y[0]===x[0])===i).slice(0,4);
+    return {kind:'mc',question:`„Die Chance auf einen Gewinn steht ${a} zu ${b}.“ Gemeint ist: ${a} günstige zu ${b} ungünstigen Ergebnissen, alle gleich wahrscheinlich. Wie groß ist die Gewinnwahrscheinlichkeit?`,
+    options:opt.map(x=>x[0]),why:opt.map(x=>x[1]),correct:0,hints:[`Wie viele Ergebnisse gibt es insgesamt? ${a} + ${b}`],
+    solution:`<div>Insgesamt ${a} + ${b} = ${a+b} gleich wahrscheinliche Ergebnisse, davon ${a} günstig.</div><div>P(Gewinn) = ${fr(a,a+b)}${red(a,a+b)[0]!==a?' = '+fracText(a,a+b):''}</div>`};}
   const n=pick([3,4,5,6,8,10]);return {kind:'mc',question:`Die Wahrscheinlichkeit für einen Gewinn beträgt ${fr(1,n)}. Wie kann man das in der Alltagssprache ausdrücken?`,
-    options:[`Die Chance steht 1 zu ${n-1}.`,`Die Chance steht 1 zu ${n}.`,`Die Chance steht ${n-1} zu 1.`,`Die Chance steht 1 zu ${n+1}.`],correct:0,hints:['Bei der „Chance“ vergleicht man günstige mit ungünstigen Ergebnissen.'],
+    options:[`Die Chance steht 1 zu ${n-1}.`,`Die Chance steht 1 zu ${n}.`,`Die Chance steht ${n-1} zu 1.`,`Die Chance steht 1 zu ${n+1}.`],correct:0,
+    why:['',`„1 zu ${n}“ heißt: 1 günstiges und ${n} ungünstige Ergebnisse. Wie viele sind das zusammen?`,'Die Reihenfolge ist vertauscht: Zuerst nennt man die günstigen Ergebnisse.',`„1 zu ${n+1}“ heißt: 1 günstiges und ${n+1} ungünstige Ergebnisse. Wie viele sind das zusammen?`],hints:['Bei der „Chance“ vergleicht man günstige mit ungünstigen Ergebnissen.'],
     solution:`<div>1 von ${n} Ergebnissen ist günstig, ${n-1} sind ungünstig.</div><div><b>Die Chance steht 1 zu ${n-1}.</b></div>`};
 }
 function s5plus(){
   const r=rand();
   if(r<.4)return t5chance();
   if(r<.7){const R=rint(1,4),k=pick([3,4,5]),N=R*k,B0=rint(1,N-R-1),add=N-R-B0;
-    return {kind:'num',answer:add,question:`In einer Urne liegen ${R} rote und ${B0} blaue Kugeln. Wie viele blaue Kugeln muss man hinzufügen, damit P(rot) = ${fr(1,k)} ist?`,
+    return {kind:'num',answer:add,fehler:[{v:N-R,msg:'So viele blaue Kugeln sind am Ende in der Urne. Einige liegen schon darin.'},{v:N,msg:'So viele Kugeln sind am Ende insgesamt in der Urne. Gefragt ist, wie viele blaue dazukommen.'}],question:`In einer Urne liegen ${R} rote und ${B0} blaue Kugeln. Wie viele blaue Kugeln muss man hinzufügen, damit P(rot) = ${fr(1,k)} ist?`,
       hints:[`Bei P(rot) = ${fr(1,k)} ist jede ${k}. Kugel rot. Wie viele Kugeln braucht man insgesamt?`,`Insgesamt ${R} · ${k} = ${N} Kugeln.`],
       solution:`<div>P(rot) = ${fr(R,'Anzahl aller Kugeln')} = ${fr(1,k)} ⇒ Anzahl aller Kugeln = ${R} · ${k} = ${N}</div><div>blaue Kugeln: ${N} − ${R} = ${N-R}; hinzufügen: ${N-R} − ${B0} = <b>${add}</b></div>`};}
   const c=pick(NUMCTX.slice(1)),N=c.U.length,ps=preds(c);let p1=pick(ps),p2=pick(ps.filter(q=>q!==p1));
   const E1=c.U.filter(p1.f),E2=c.U.filter(p2.f),both=c.U.filter(x=>p1.f(x)||p2.f(x));
-  return {kind:'prob',answer:both.length/N,ansText:probChain(both.length,N),question:`${c.desc} Berechne die Wahrscheinlichkeit für E: „${p1.t.slice(0,-1)} <b>oder</b> ${p2.t.replace(/^Die \S+ ist /,'sie ist ')}“`,
+  const schnitt=E1.filter(x=>E2.includes(x)).length;
+  const fehler=[{v:E1.length/N,msg:'Du hast nur die erste Bedingung berücksichtigt.'},{v:E2.length/N,msg:'Du hast nur die zweite Bedingung berücksichtigt.'},
+    {v:(E1.length+E2.length)/N,msg:'Einige Ergebnisse erfüllen beide Bedingungen. Du hast sie doppelt gezählt.'},{v:schnitt/N,msg:'Du hast nur Ergebnisse gezählt, die <b>beide</b> Bedingungen erfüllen. „Oder“ heißt: Mindestens eine ist erfüllt.'}];
+  return {kind:'prob',fehler,answer:both.length/N,ansText:probChain(both.length,N),question:`${c.desc} Berechne die Wahrscheinlichkeit für E: „${p1.t.slice(0,-1)} <b>oder</b> ${p2.t.replace(/^Die \S+ ist /,'sie ist ')}“`,
     hints:['„oder“ heißt: Mindestens eine der beiden Bedingungen ist erfüllt, auch beide.','Schreibe beide Mengen auf und vereinige sie. Jedes Ergebnis zählt nur einmal.'],
     solution:`<div>${setS(E1)} und ${setS(E2)} ⇒ E = ${setS(both)}</div><div>P(E) = ${probChain(both.length,N)}</div>`};
 }
@@ -1391,15 +1441,15 @@ function angWheel(){const a=pick(ANGS),cols=shuffle(['rot','blau','gelb','grün'
   return {cols,ang,secs:shuffle(a.map((d,i)=>({c:cols[i%cols.length],deg:d})))};}
 function s6leicht(){
   const w=equalWheel(),i=rint(0,w.cols.length-1),c=w.cols[i];
-  return {kind:'prob',answer:w.cnt[i]/w.n,ansText:probChain(w.cnt[i],w.n),prompt:wheelSvg(w.secs)+wheelLegend(w.cols),question:`Das Glücksrad hat ${w.n} gleich große Felder. Berechne P(${c}).`,
+  return {kind:'prob',answer:w.cnt[i]/w.n,fehler:gleichFehler(w.cols.length,false,w.cnt[i]/w.n,'Die Farben sind nicht gleich wahrscheinlich, die einzelnen Felder schon. Zähle die Felder.'),ansText:probChain(w.cnt[i],w.n),prompt:wheelSvg(w.secs)+wheelLegend(w.cols),question:`Das Glücksrad hat ${w.n} gleich große Felder. Berechne P(${c}).`,
     hints:['Zähle die Felder der Farbe.',`P(${c}) = Anzahl ${adj(c)} Felder : ${w.n}`],solution:`<div>${w.cnt[i]} von ${w.n} gleich großen Feldern sind ${c}.</div><div>P(${c}) = ${probChain(w.cnt[i],w.n)}</div>`};
 }
 function s6standard(v){ // v: 0 = P am Winkel-Glücksrad, 1 = erwartete Anzahl
   const w=angWheel(),i=rint(0,w.cols.length-1),c=w.cols[i],a=w.ang[i];
-  if(v==null?rand()<.65:v===0)return {kind:'prob',winkel:a,farbe:c,answer:a/360,ansText:probChain(a,360),prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Am Glücksrad stehen die Mittelpunktswinkel der Felder. Berechne P(${c}).`,
+  if(v==null?rand()<.65:v===0)return {kind:'prob',winkel:a,farbe:c,answer:a/360,fehler:[w.cols.length,w.secs.length].flatMap(k=>gleichFehler(k,false,a/360,'Die Felder sind verschieden groß. Rechne mit den Winkeln.')),ansText:probChain(a,360),prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Am Glücksrad stehen die Mittelpunktswinkel der Felder. Berechne P(${c}).`,
     hints:[`Addiere die Winkel aller ${adj(c)} Felder.`,'P = Winkel : 360°'],solution:`<div>Winkel für ${c}: ${a}°</div><div>P(${c}) = ${fr(a+'°','360°')} = ${probChain(a,360)}</div>`};
   const N=pick([120,240,360,600,720]),e=N*a/360;
-  return {kind:'num',answer:e,prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Das Glücksrad wird ${N}-mal gedreht. Wie oft erwartest du ungefähr „${c}“?`,
+  return {kind:'num',answer:e,fehler:[{v:a,msg:'Das ist der Winkel. Berechne damit zuerst die Wahrscheinlichkeit.'},{v:N-e,msg:`So oft erwartest du ungefähr die anderen Farben, nicht ${c}.`}],prompt:wheelSvg(w.secs,{deg:true})+wheelLegend(w.cols),question:`Das Glücksrad wird ${N}-mal gedreht. Wie oft erwartest du ungefähr „${c}“?`,
     hints:[`Berechne zuerst P(${c}) = ${a}° : 360°.`,`Erwartung = P(${c}) · ${N}`],solution:`<div>P(${c}) = ${fr(a,360)} = ${fracText(a,360)}</div><div>${fracText(a,360)} · ${N} = <b>${fmt(e,1)}</b></div><div class="muted">Man erwartet ungefähr ${fmt(e,1)}-mal ${c}; das tatsächliche Ergebnis schwankt.</div>`};
 }
 // Vergleich zweier Urnen (rote Kugeln): eigener Lösungssatz bei gleichen Anteilen (z. B. 3/6 und 4/8)
@@ -1407,13 +1457,15 @@ function urnVergleich(r1,n1,r2,n2){
   const eq=r1*n2===r2*n1,A=r1*n2>r2*n1;
   const opts=eq?['bei beiden gleich','bei Urne A','bei Urne B']:A?['bei Urne A','bei Urne B','bei beiden gleich']:['bei Urne B','bei Urne A','bei beiden gleich'];
   const solution=`<div>A: P(rot) = ${fr(r1,n1)} ≈ ${pct(r1/n1)} · B: P(rot) = ${fr(r2,n2)} ≈ ${pct(r2/n2)}</div>${eq?`<div>Bei <b>beiden Urnen</b> ist die Wahrscheinlichkeit gleich groß, weil die Anteile der roten Kugeln übereinstimmen: ${fr(r1,n1)} = ${fr(r2,n2)} = ${fracText(r1,n1)}.</div>`:`<div><b>${opts[0][0].toUpperCase()+opts[0].slice(1)}</b> ist die Wahrscheinlichkeit größer, weil der Anteil der roten Kugeln größer ist.</div>`}`;
-  return {eq,opts,solution};
+  const why=opts.map((o,i)=>{if(!i)return '';if(o==='bei beiden gleich')return 'Die Anteile der roten Kugeln sind nicht gleich. Rechne genau.';
+    const mehr=o==='bei Urne A'?r1>r2:r2>r1;return mehr?'Diese Urne hat zwar mehr rote Kugeln, aber auch mehr Kugeln insgesamt. Vergleiche die Anteile.':'Vergleiche die Anteile: Anzahl der roten Kugeln geteilt durch Anzahl aller Kugeln der Urne.';});
+  return {eq,opts,why,solution};
 }
 function s6plus(){
   let r1,n1,r2,n2;do{n1=rint(4,10);r1=rint(1,n1-1);n2=rint(4,12);r2=rint(1,n2-1);}while(n1===n2||(Math.abs(r1/n1-r2/n2)>.15)||(Math.abs(r1/n1-r2/n2)<1e-9&&rand()<.7));
   const U=urnVergleich(r1,n1,r2,n2);
   return {kind:'mc',prompt:`<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><div style="text-align:center"><b>Urne A</b>${urnSvg([['rot',r1],['blau',n1-r1]])}</div><div style="text-align:center"><b>Urne B</b>${urnSvg([['rot',r2],['blau',n2-r2]])}</div></div>`,
-    question:`Urne A: ${r1} rote und ${n1-r1} blaue Kugeln. Urne B: ${r2} rote und ${n2-r2} blaue Kugeln. Schätze zuerst, dann rechne: Bei welcher Urne ist es wahrscheinlicher, eine rote Kugel zu ziehen?`,options:U.opts,correct:0,
+    question:`Urne A: ${r1} rote und ${n1-r1} blaue Kugeln. Urne B: ${r2} rote und ${n2-r2} blaue Kugeln. Schätze zuerst, dann rechne: Bei welcher Urne ist es wahrscheinlicher, eine rote Kugel zu ziehen?`,options:U.opts,why:U.why,correct:0,
     hints:['Nicht die Anzahl der roten Kugeln entscheidet, sondern ihr Anteil.','Berechne P(rot) für beide Urnen und vergleiche.'],solution:U.solution};
 }
 // Schätzen am Glücksrad: 1. schätzen (unbenotet) → 2. begründen (Vergleich mit Viertel- und Halbkreis) → 3. rechnen → 4. vergleichen.
@@ -1564,8 +1616,13 @@ function zGen(withRepl,ev){
   return {r,b,n,p,q,num,den,EV,sol,txt:`In einer Urne liegen ${r} rote und ${b} blaue Kugeln. Es wird zweimal nacheinander eine Kugel gezogen, <b>${withRepl?'mit':'ohne'} Zurücklegen</b>.`};
 }
 function zTask(withRepl,ev,showTree){
-  const z=zGen(withRepl,ev);
-  return {kind:'prob',answer:z.num/z.den,ansText:probChain(z.num,z.den),prompt:urnSvg([['rot',z.r],['blau',z.b]])+(showTree?`<p class="muted" style="text-align:center;margin:0">Baumdiagramm:</p>${treeSvg({p:z.p,q:z.q})}`:''),
+  const z=zGen(withRepl,ev),{r,b,n}=z;
+  // typische Fehler: mit/ohne Zurücklegen verwechselt, nur eine Ziehung, nur ein Pfad
+  const pf=(mitZ,i)=>{const x=i<2?r:b,y=i%2?b:r;return x*(mitZ?y:y-(i===0||i===3?1:0))/(n*(mitZ?n:n-1));},sum=m=>z.EV.idx.reduce((s,i)=>s+pf(m,i),0);
+  const fehler=[{v:sum(!withRepl),msg:withRepl?'So wäre es <b>ohne</b> Zurücklegen. Hier kommt die erste Kugel zurück in die Urne.':'So wäre es <b>mit</b> Zurücklegen. Hier fehlt beim zweiten Zug eine Kugel.'}];
+  if(z.EV.idx.length>1)z.EV.idx.forEach(i=>fehler.push({v:pf(withRepl,i),msg:'Das ist nur ein Pfad. Zu diesem Ereignis gehören mehrere Pfade.'}));
+  else fehler.push({v:(z.EV.idx[0]<2?r:b)/n,msg:'Das ist nur der erste Zug. Es wird zweimal gezogen.'});
+  return {kind:'prob',stufen:2,fehler,answer:z.num/z.den,ansText:probChain(z.num,z.den),prompt:urnSvg([['rot',z.r],['blau',z.b]])+(showTree?`<p class="muted" style="text-align:center;margin:0">Baumdiagramm:</p>${treeSvg({p:z.p,q:z.q})}`:''),
     question:`${z.txt} Berechne die Wahrscheinlichkeit für <b>${z.EV.t}</b>.`,
     hints:[showTree?'Suche den passenden Pfad bzw. die passenden Pfade im Baumdiagramm.':`Zeichne ein Baumdiagramm. ${withRepl?'Mit Zurücklegen bleiben die Wahrscheinlichkeiten in der 2. Stufe gleich.':'Ohne Zurücklegen ist in der 2. Stufe eine Kugel weniger in der Urne.'}`,'Entlang eines Pfades multiplizieren, mehrere Pfade addieren.'],
     solution:(showTree?'':treeSvg({p:z.p,q:z.q}))+z.sol};
